@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# secrets: never commit keys or mnemonics
+.env
+.env.*
+!.env.example
+
+# build output
+contracts/artifacts/
+contracts/cache/
+contracts/types/
+web/dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
