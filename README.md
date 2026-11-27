@@ -1,0 +1,188 @@
+# LatticePay: payroll that survives Q-Day
+
+**Quantum-safe stablecoin payroll on QoreChain.** Salaries stream to employees every second. Every action that could steal money (adding staff,
+changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum **ML-DSA-87** signature, verified **on chain** by QoreChain's
+`pqcVerify` precompile against the signer's registered key.
+
+> Category: **Post-Quantum dApp** · Network: QoreChain testnet `qorechain-diana` (EVM chain id 9800) · Licence: Apache-2.0
+
+| | |
+|---|---|
+| Demo video | _TODO: link (≤ 3 min)_ |
+| Payroll contract (testnet) | _TODO: `0x…` (from `contracts/deployments/testnet.json`)_ |
+| Employer account | _TODO: `qor1…` / `0x…`_ |
+| Hybrid-signed tx | _TODO: hash of `npm run qore -- send-qor`_ |
+| Audit reports | [docs/AUDIT.md](docs/AUDIT.md) |
+
+---
+
+## The problem
+
+1. **Payroll is a honeypot.** A company treasury sits in one account, and payroll fraud usually doesn't break crypto. It abuses
+   authority instead: a "ghost employee" gets added, or an attacker changes where a real employee is paid (*payroll diversion*).
+2. **Q-Day breaks the keys that guard it.** Today every EVM wallet is protected by secp256k1 (ECDSA). A large enough quantum computer
+   running Shor's algorithm can recover a private key from its public key, and every key that has ever signed a transaction has a public key on chain.
+   A long-lived treasury is exactly what an attacker would target first.
+3. **Workers wait a month to be paid** for work they did on day one.
+
+## The solution
+
+LatticePay is a payroll contract with three layers of post-quantum defence:
+
+| Layer | What it does |
+|---|---|
+| **Chain** | Every account registers an ML-DSA-87 key (with proof of possession). EVM transactions only pass through a bounded **EVM window** opened with a hybrid (secp256k1 + ML-DSA-87) signature, which LatticePay scopes to the payroll and token contracts only. |
+| **Contract** | Sensitive actions carry an ML-DSA-87 signature over a **human-readable, nonce-bound, expiring** message. The contract reads the signer's key from the `pqcKeyStatus` precompile (`0x…0a02`) and verifies with `pqcVerify` (`0x…0a01`). No key is stored, so key rotation just works. |
+| **Money rules** | Salaries stream every second (earned-wage access). Earned wages are **ring-fenced** from the employer. The classical key alone is **capped per day** and can be **frozen instantly**. |
+
+### Who can do what
+
+| Action | Authorised by |
+|---|---|
+| Fund the payroll | anyone |
+| Claim earned salary (always paid to the employee's payout address) | anyone (relayer friendly) |
+| Withdraw up to the daily limit, from the free balance only | employer's **classical** key (bounded loss) |
+| Lockdown (freeze classical withdrawals) | employer's **classical** key (only makes things safer) |
+| Add / change / remove employees | employer's **ML-DSA-87** signature |
+| Treasury withdrawal of any size (free balance only) | employer's **ML-DSA-87** signature |
+| Change the daily limit, lift lockdown | employer's **ML-DSA-87** signature |
+| Change where an employee is paid | **that employee's** ML-DSA-87 signature |
+
+**Q-Day worst case:** an attacker who recovers the employer's secp256k1 key can take at most the daily limit, from the free balance only, until
+the employer locks the payroll. They cannot add ghost employees, change salaries, drain the treasury, raise the limit, or redirect a single
+paycheck. This is tested (`Q-Day drill` test) and can be replayed live against the deployed contract (`npm run payroll -- attack`, or the
+**Q-Day drill** tab in the app).
+
+### What the signer sees
+
+The contract builds the exact text, and the wallet (QoreX) or CLI signs it with ML-DSA-87 under QoreSign's message domain
+(`"qorechain-msg-v1|qorechain-diana|" + text`):
+
+```
+LatticePay authorization
+Action: Add employee
+Payroll: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+Network: qorechain-diana (EVM 9800)
+Signer: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+Nonce: 0
+Valid until: 1764460800 (unix time)
+Employee: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+Payout address: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+Monthly salary: 3000.000000 fUSD
+```
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant E as Employer (QoreX / CLI)
+    participant C as LatticePayroll (EVM)
+    participant K as pqcKeyStatus 0x…0a02
+    participant V as pqcVerify 0x…0a01
+    E->>C: addEmployeeMessage(employee, payout, salary, deadline)
+    C-->>E: human-readable text (with nonce)
+    Note over E: ML-DSA-87 signs "qorechain-msg-v1|qorechain-diana|" + text
+    E->>C: addEmployee(..., deadline, mlDsaSignature) (through a scoped EVM window)
+    C->>K: pqcKeyStatus(employer)
+    K-->>C: registered, ML-DSA-87, pubkey, possession proven
+    C->>V: pqcVerify(pubkey, signature, signedBytes)
+    V-->>C: true
+    Note over C: nonce++, salary starts streaming every second
+```
+
+## QoreChain features used
+
+- **ML-DSA-87 account keys**: registered with `MsgRegisterPQCKeyV2` and a proof of possession (`npm run qore -- register`).
+- **`pqcVerify` and `pqcKeyStatus` precompiles**: on-chain post-quantum authorisation of every sensitive action.
+- **Scoped EVM authorisation window**: `allowedTargets = [payroll, token]` (`npm run qore -- window scoped`).
+- **Hybrid-signed native transactions** (secp256k1 + ML-DSA-87): QOR transfers, window opening, fUSD conversion.
+- **QoreSign message domain** (`qorechain-msg-v1`): the same bytes from QoreX's `signArbitrary` and from the CLI.
+- **QoreX wallet** via its RainbowKit connector.
+- **fUSD**, the fest's test stablecoin (6 decimals), converted from bank coin to ERC-20 with `MsgConvertCoin`.
+
+## Repository layout
+
+```
+contracts/                    Hardhat 3 project (from create-qorechain-dapp -t hardhat)
+  contracts/LatticePayroll.sol    the payroll contract
+  contracts/interfaces/IQorePqc.sol   QoreChain PQC precompile interface
+  contracts/mocks/MockQorePqc.sol     test-only precompile stand-in
+  contracts/demo/DemoUSD.sol          test-only stablecoin
+  test/LatticePayroll.ts         19 tests (node:test + viem)
+  scripts/qore.ts                accounts, PQ keys, hybrid txs, EVM windows, fUSD conversion
+  scripts/deploy.ts              deploy to testnet
+  scripts/payroll.ts             run the payroll, Q-Day attack simulation, live precompile self-test
+web/                          Vite + React + wagmi + RainbowKit + QoreX (from create-qorechain-dapp -t viem-wagmi)
+docs/AUDIT.md                 two-stage QCAI audit
+docs/HACKATHON_GUIDE.md       step-by-step build, deploy, demo and submission guide
+AI_USAGE.md                   how AI was used to build this
+```
+
+## Run it
+
+Requirements: Node.js 22+, the [QoreX](https://chromewebstore.google.com/detail/qorex/cflpnggbnnifibblifgbeobogdpfjpcg) extension (testnet).
+
+```sh
+# 1. contracts: build and test locally (no keys needed)
+cd contracts
+npm install
+npm run build
+npm test                         # 19 passing
+
+# 2. testnet setup (employer)
+npm run qore -- new-account employer     # 24 words saved to .env, prints qor1/0x addresses
+#   faucet: https://dashboard.qorechain.io/faucet  -> paste the qor1 address
+npm run qore -- register                 # register the ML-DSA-87 key (with proof of possession)
+npm run qore -- convert-fusd 1000        # faucet fUSD (bank coin) -> ERC-20
+npm run qore -- window open              # small window for deploying
+npm run deploy                           # or: npm run deploy -- demo  (own test stablecoin)
+npm run qore -- window scoped            # window limited to payroll + token
+npm run payroll -- selftest              # real ML-DSA-87 through the live precompiles
+
+# 3. a demo employee
+npm run qore -- new-account employee
+npm run qore -- send-qor 5 employee      # hybrid-signed transfer
+npm run qore -- register employee
+
+# 4. run payroll
+npm run payroll -- fund 1000
+npm run payroll -- add employee 3000
+npm run payroll -- status
+npm run payroll -- claim employee
+npm run payroll -- change-payout 0x...   # signed by the EMPLOYEE's ML-DSA-87 key
+npm run payroll -- attack                # Q-Day simulation: everything sensitive is BLOCKED
+
+# 5. web app
+cd ../web
+npm install
+npm run dev                              # http://localhost:5173
+```
+
+## Tests
+
+`npm test` in `contracts/` runs 19 tests on Hardhat's simulated EVM: streaming maths, the liabilities invariant, salary changes, removal,
+partial payment when the treasury is short, daily cap, ring-fencing, lockdown, signature binding to key, message, nonce and deadline,
+unregistered / unproven / wrong-algorithm keys, relaying, payroll diversion, a byte-for-byte check against QoreSign's message format with a real
+ML-DSA-87 key, and a full **Q-Day drill**.
+
+The simulated EVM has no QoreChain precompiles, so the tests install a mock at `0x…0a01` / `0x…0a02`. Real ML-DSA-87 verification
+through the live precompiles is shown by `npm run payroll -- selftest` on the testnet.
+
+## Kits and libraries (credits)
+
+- QoreChain: `create-qorechain-dapp` (hardhat and viem-wagmi templates), `@qorechain/sdk`, `@qorechain/evm`, `@qorechain/qoresign`
+  (QoreSign), `@qorechain/qorex-rainbowkit` (QoreX). `scripts/qore.ts` adapts the EVM-window helper from the Hardhat template.
+  The precompile interface and the mock-precompile testing approach follow the `build-before-qday` workshop-2 example.
+- OpenZeppelin Contracts 5 (SafeERC20, ReentrancyGuard, Strings), Hardhat 3, viem, wagmi, RainbowKit, React, Vite.
+
+## Limitations and roadmap
+
+- Testnet only. The automated audit is not a substitute for a human audit before mainnet.
+- If a QoreX build doesn't expose `signArbitrary` to web pages, the app falls back to a one-line CLI signer. The signature is checked against
+  the registered key in the browser before anything is sent.
+- Next: ML-KEM-1024 **encrypted payslips** for each employee, an **AI payroll agent** that runs pay cycles inside on-chain spending limits,
+  multi-employer factory, and an off-ramp integration.
+
+## Licence
+
+[Apache-2.0](LICENSE). AI assistance is documented in [AI_USAGE.md](AI_USAGE.md).
