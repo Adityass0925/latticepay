@@ -1,0 +1,4 @@
+{
+  "type": "commonjs",
+  "//": "Run the CLI scripts as CommonJS: on Node 22.14 the ESM build of @qorechain/sdk hits ERR_REQUIRE_CYCLE_MODULE (@cosmjs/encoding <-> @scure/base)."
+}
