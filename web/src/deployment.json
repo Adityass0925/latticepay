@@ -1,0 +1,13 @@
+{
+  "network": "qorechain-testnet",
+  "evmChainId": 9800,
+  "cosmosChainId": "qorechain-diana",
+  "payroll": null,
+  "token": null,
+  "tokenSymbol": "fUSD",
+  "tokenDecimals": 6,
+  "employer": null,
+  "deployBlock": "0",
+  "deployTx": null,
+  "deployedAt": null
+}
