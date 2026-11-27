@@ -10,8 +10,9 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 |---|---|
 | Demo video | _TODO: link (≤ 3 min)_ |
 | Payroll contract (testnet) | _TODO: `0x…` (from `contracts/deployments/testnet.json`)_ |
-| Employer account | _TODO: `qor1…` / `0x…`_ |
-| Hybrid-signed tx | _TODO: hash of `npm run qore -- send-qor`_ |
+| Employer account | `qor1h25gm3plezr2773qa9mqppd5rs9j2s4w540zxe` / `0xBAa88dC43fC886af7a20e9760085b41c0B2542AE` (ML-DSA-87 key registered with proof of possession) |
+| Demo employee account | `qor189qmxejjgeaypxhmarhck85szehjgskafpa20l` / `0x3941b36652467a409AfBE8Ef8b1E90166f2442dd` |
+| Hybrid-signed tx | [`023781FB…F9D2`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/023781FB4F5B16A1A92C973A8AE3AB999ACDE90B3EA70F552ED89CA28703F9D2): 5 QOR employer → employee, 4627-byte ML-DSA-87 signature, `pqc_hybrid_verify: verified` |
 | Audit reports | [docs/AUDIT.md](docs/AUDIT.md) |
 
 ---
