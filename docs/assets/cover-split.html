@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LatticePay cover (split)</title>
+<!-- Source of docs/assets/cover-split.png, an alternative layout (1920x1080, 16:9).
+     The build.qorechain.io project page shows the cover as a wide strip that keeps only the middle
+     ~54% of the height, so every piece of content sits inside the band y = 280..800 (see .band).
+     Re-render: chrome --headless=new --window-size=1920,1080 --hide-scrollbars --screenshot=cover-split.png cover-split.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090c16;
+    --line: #24304d;
+    --text: #e8ecf7;
+    --muted: #8b96b3;
+    --accent: #7c5cff;
+    --accent-2: #2ee6d6;
+    --ok: #34d399;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(1000px 520px at 82% 50%, rgba(124, 92, 255, 0.26), transparent 65%),
+      radial-gradient(800px 480px at 8% 60%, rgba(46, 230, 214, 0.12), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  }
+  .lattice { position: absolute; inset: 0; }
+
+  /* everything that matters lives in this band */
+  .band {
+    position: absolute;
+    left: 150px; right: 150px;
+    top: 280px; height: 520px;
+    display: grid;
+    grid-template-columns: 1fr 610px;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .logo {
+    width: 58px; height: 58px; border-radius: 17px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 14px 44px rgba(124, 92, 255, 0.45);
+  }
+  .brand b { font-size: 36px; font-weight: 800; letter-spacing: -0.01em; }
+  .brand span { display: block; font-size: 17px; color: var(--muted); font-weight: 500; letter-spacing: 0.02em; }
+
+  h1 {
+    margin-top: 30px;
+    font-size: 104px;
+    line-height: 0.98;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+  .q {
+    background: linear-gradient(100deg, #a48bff 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub {
+    margin-top: 26px;
+    max-width: 860px;
+    font-size: 28px;
+    line-height: 1.4;
+    color: #c3cbe0;
+    font-weight: 500;
+  }
+  .sub b { color: var(--text); font-weight: 700; }
+  .chips { margin-top: 28px; display: flex; gap: 12px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: rgba(18, 26, 46, 0.85);
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-size: 19px; font-weight: 600; color: #d5dbee;
+    white-space: nowrap;
+  }
+  .chip.pq { border-color: rgba(124, 92, 255, 0.7); background: rgba(124, 92, 255, 0.16); color: #d9d0ff; }
+
+  .card {
+    background: linear-gradient(180deg, rgba(23, 32, 56, 0.97), rgba(18, 26, 46, 0.97));
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 30px 32px 28px;
+    box-shadow: 0 36px 100px rgba(0, 0, 0, 0.55);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 29px; font-weight: 800; }
+  .live { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; color: var(--ok); text-transform: uppercase; letter-spacing: 0.1em; }
+  .live i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 14px var(--ok); }
+  .threat { margin-top: 10px; font-size: 19px; color: var(--muted); }
+  .threat b { color: #ffd6d6; font-weight: 600; }
+  .rows { margin-top: 18px; display: grid; gap: 9px; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: 13px;
+    background: rgba(9, 12, 22, 0.55); border: 1px solid rgba(36, 48, 77, 0.9);
+    font-size: 21px; font-weight: 600;
+  }
+  .tag { font-family: var(--mono); font-size: 16px; font-weight: 700; letter-spacing: 0.06em; padding: 6px 11px; border-radius: 8px; }
+  .tag.bad { color: #ffb4b4; background: rgba(248, 113, 113, 0.16); border: 1px solid rgba(248, 113, 113, 0.55); }
+  .tag.warn { color: #ffe39a; background: rgba(251, 191, 36, 0.13); border: 1px solid rgba(251, 191, 36, 0.5); }
+  .verdict { margin-top: 16px; font-size: 18px; color: #c3cbe0; }
+  .verdict b { color: var(--accent-2); }
+
+  /* outside the band: only seen in full 16:9 previews (gallery thumbnails) */
+  .foot {
+    position: absolute; left: 150px; right: 150px; bottom: 64px;
+    display: flex; justify-content: space-between;
+    font-size: 21px; color: var(--muted); font-weight: 500;
+  }
+  .foot b { color: var(--text); }
+  .foot .mono { font-family: var(--mono); font-size: 19px; color: #a9b3cf; }
+</style>
+</head>
+<body>
+  <svg class="lattice" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true">
+    <defs>
+      <pattern id="lat" width="88" height="88" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+        <path d="M0 0 L88 0 M0 0 L0 88 M0 0 L88 88" stroke="#26335a" stroke-width="1" fill="none"/>
+        <circle cx="0" cy="0" r="2.6" fill="#3d4f7d"/>
+      </pattern>
+      <radialGradient id="fade" cx="50%" cy="50%" r="70%">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0.12"/>
+      </radialGradient>
+      <mask id="m"><rect width="1920" height="1080" fill="url(#fade)"/></mask>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#lat)" mask="url(#m)"/>
+  </svg>
+
+  <div class="band">
+    <div>
+      <div class="brand">
+        <div class="logo">
+          <svg width="32" height="32" viewBox="0 0 46 46" aria-hidden="true">
+            <path d="M23 3 L43 23 L23 43 L3 23 Z" fill="#0a0d18"/>
+            <path d="M23 13 L33 23 L23 33 L13 23 Z" fill="none" stroke="#7c5cff" stroke-width="3"/>
+            <circle cx="23" cy="23" r="3.2" fill="#2ee6d6"/>
+          </svg>
+        </div>
+        <div><b>LatticePay</b><span>quantum-safe stablecoin payroll</span></div>
+      </div>
+      <h1>Payroll that<br>survives <span class="q">Q-Day.</span></h1>
+      <p class="sub">Salaries stream every second. Every action that could move the money needs an <b>ML-DSA-87</b> signature,
+        verified <b>on chain</b>.</p>
+      <div class="chips">
+        <span class="chip pq">Hybrid: account + ML-DSA-87</span>
+        <span class="chip pq">Scoped EVM window</span>
+        <span class="chip">22 tests · AI-audited</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Q-Day drill</div>
+        <div class="live"><i></i>Live on testnet</div>
+      </div>
+      <p class="threat">The attacker holds the <b>employer's ECDSA key</b>:</p>
+      <div class="rows">
+        <div class="row"><span>Add a ghost employee</span><span class="tag bad">BLOCKED</span></div>
+        <div class="row"><span>Drain the treasury</span><span class="tag bad">BLOCKED</span></div>
+        <div class="row"><span>Raise the daily limit</span><span class="tag bad">BLOCKED</span></div>
+        <div class="row"><span>Redirect someone's salary</span><span class="tag bad">BLOCKED</span></div>
+        <div class="row"><span>Take today's allowance</span><span class="tag warn">CAPPED</span></div>
+      </div>
+      <p class="verdict">Worst case: one capped allowance. <b>Lockdown</b> stops even that.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>Built on <b>QoreChain</b> · Build Before Q-Day · Post-Quantum dApp</span>
+    <span class="mono">qorechain-diana · EVM 9800</span>
+  </div>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LatticePay cover</title>
+<!-- Source of docs/assets/cover.png, the project cover (1920x1080, 16:9). All content sits in the band y = 280..800, the part the
+     build.qorechain.io project page keeps when it crops the cover into a wide strip.
+     Re-render: chrome --headless=new --window-size=1920,1080 --hide-scrollbars --screenshot=cover.png cover.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090c16;
+    --line: #24304d;
+    --text: #e8ecf7;
+    --muted: #8b96b3;
+    --accent: #7c5cff;
+    --accent-2: #2ee6d6;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(900px 420px at 50% 34%, rgba(124, 92, 255, 0.28), transparent 68%),
+      radial-gradient(1100px 380px at 50% 78%, rgba(46, 230, 214, 0.10), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    text-align: center;
+  }
+  .lattice { position: absolute; inset: 0; }
+
+  .band {
+    position: absolute;
+    left: 150px; right: 150px;
+    top: 280px; height: 520px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 14px;
+    border: 1px solid rgba(124, 92, 255, 0.6);
+    background: rgba(124, 92, 255, 0.14);
+    border-radius: 999px;
+    padding: 9px 22px 9px 10px;
+    font-size: 20px; font-weight: 600; color: #d9d0ff;
+  }
+  .logo {
+    width: 36px; height: 36px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .kicker b { color: var(--text); font-weight: 800; }
+  h1 {
+    margin-top: 26px;
+    font-size: 98px; line-height: 1.02; font-weight: 800; letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+  .q {
+    background: linear-gradient(100deg, #a48bff 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub {
+    margin-top: 20px;
+    font-size: 29px; line-height: 1.4; color: #c3cbe0; font-weight: 500;
+  }
+  .sub b { color: var(--text); font-weight: 700; }
+
+  .drill-label {
+    margin-top: 40px;
+    font-family: var(--mono); font-size: 17px; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .drill-label span { color: #ffb4b4; }
+  .tiles { margin-top: 16px; display: flex; gap: 14px; }
+  .tile {
+    width: 300px;
+    padding: 18px 16px 16px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(23, 32, 56, 0.96), rgba(18, 26, 46, 0.96));
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+  .tile p { font-size: 21px; font-weight: 600; }
+  .tag {
+    display: inline-block; margin-top: 12px;
+    font-family: var(--mono); font-size: 16px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 6px 12px; border-radius: 8px;
+  }
+  .tag.bad { color: #ffb4b4; background: rgba(248, 113, 113, 0.16); border: 1px solid rgba(248, 113, 113, 0.55); }
+  .tag.warn { color: #ffe39a; background: rgba(251, 191, 36, 0.13); border: 1px solid rgba(251, 191, 36, 0.5); }
+
+  .foot {
+    position: absolute; left: 150px; right: 150px; bottom: 64px;
+    display: flex; justify-content: space-between;
+    font-size: 21px; color: var(--muted); font-weight: 500;
+  }
+  .foot b { color: var(--text); }
+  .foot .mono { font-family: var(--mono); font-size: 19px; color: #a9b3cf; }
+</style>
+</head>
+<body>
+  <svg class="lattice" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true">
+    <defs>
+      <pattern id="lat" width="88" height="88" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+        <path d="M0 0 L88 0 M0 0 L0 88 M0 0 L88 88" stroke="#26335a" stroke-width="1" fill="none"/>
+        <circle cx="0" cy="0" r="2.6" fill="#3d4f7d"/>
+      </pattern>
+      <radialGradient id="fade" cx="50%" cy="50%" r="70%">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.5"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0.12"/>
+      </radialGradient>
+      <mask id="m"><rect width="1920" height="1080" fill="url(#fade)"/></mask>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#lat)" mask="url(#m)"/>
+  </svg>
+
+  <div class="band">
+    <div class="kicker">
+      <span class="logo">
+        <svg width="20" height="20" viewBox="0 0 46 46" aria-hidden="true">
+          <path d="M23 3 L43 23 L23 43 L3 23 Z" fill="#0a0d18"/>
+          <path d="M23 13 L33 23 L23 33 L13 23 Z" fill="none" stroke="#7c5cff" stroke-width="3"/>
+          <circle cx="23" cy="23" r="3.2" fill="#2ee6d6"/>
+        </svg>
+      </span>
+      <span><b>LatticePay</b> · quantum-safe stablecoin payroll on QoreChain</span>
+    </div>
+    <h1>Payroll that survives <span class="q">Q-Day.</span></h1>
+    <p class="sub">Salaries stream every second. Every sensitive action needs an <b>ML-DSA-87</b> signature, verified <b>on chain</b>.</p>
+    <div class="drill-label">Q-Day drill · attacker holds the employer's <span>ECDSA key</span></div>
+    <div class="tiles">
+      <div class="tile"><p>Add a ghost employee</p><span class="tag bad">BLOCKED</span></div>
+      <div class="tile"><p>Drain the treasury</p><span class="tag bad">BLOCKED</span></div>
+      <div class="tile"><p>Raise the daily limit</p><span class="tag bad">BLOCKED</span></div>
+      <div class="tile"><p>Redirect a salary</p><span class="tag bad">BLOCKED</span></div>
+      <div class="tile"><p>Today's allowance</p><span class="tag warn">CAPPED</span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>Built on <b>QoreChain</b> · Build Before Q-Day · Post-Quantum dApp</span>
+    <span class="mono">22 tests · AI-audited · qorechain-diana</span>
+  </div>
+</body>
+</html>

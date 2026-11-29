@@ -1,5 +1,7 @@
 # LatticePay: payroll that survives Q-Day
 
+![LatticePay: payroll that survives Q-Day. A Q-Day drill where every sensitive action is blocked and the classical key is capped.](docs/assets/cover.png)
+
 **Quantum-safe stablecoin payroll on QoreChain.** Salaries stream to employees every second. Every action that could steal money (adding staff,
 changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum **ML-DSA-87** signature, verified **on chain** by QoreChain's
 `pqcVerify` precompile against the signer's registered key.
