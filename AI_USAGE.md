@@ -17,7 +17,7 @@ the AI generated, and what the human did, as the Best AI-Native Build award asks
 ## What the AI generated
 
 - `contracts/contracts/LatticePayroll.sol`, `IQorePqc.sol`, `MockQorePqc.sol`, `DemoUSD.sol`
-- `contracts/test/LatticePayroll.ts` (19 tests)
+- `contracts/test/LatticePayroll.ts` (22 tests)
 - `contracts/scripts/*.ts` (accounts, keys, windows, deploy, payroll CLI, attack simulation, self-test); `window.ts` is the kit's own file
 - `web/src/**` (dashboard, PQ signing dialog, Q-Day simulator, activity feed, styles)
 - `README.md`, `docs/AUDIT.md`, `docs/HACKATHON_GUIDE.md`, this file

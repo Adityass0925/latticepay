@@ -10,7 +10,7 @@ Category: **Post-Quantum dApp** (1st $1,500 · 2nd $750 · 3rd $500, teams of 1 
 | Scoped EVM window | `npm run qore -- window scoped` (allowed targets = payroll + token) |
 | `pqcVerify` | every sensitive action in `LatticePayroll.sol` (`_authorize`) |
 | Two-stage QCAI audit | `docs/AUDIT.md` + two PDF reports in `docs/audit/` (you run them, step 6) |
-| Foundry or Hardhat tests | `contracts/test/LatticePayroll.ts`, 19 passing |
+| Foundry or Hardhat tests | `contracts/test/LatticePayroll.ts`, 22 passing |
 
 Also open to every project: **Best AI-Native Build** ($500: tick the AI-native box + `AI_USAGE.md`), **People's Choice**, **Top-Quality**
 (jury score ≥ 70), **Regional** (pick your country on the form), and **Quantum Campus** ($500) if every team member is a verified student.
@@ -168,7 +168,7 @@ Before every push, check that no secret is staged: `git status` must never list 
   human-readable, nonce-bound, expiring message in QoreSign's message domain; the contract reads the signer's registered key from the
   pqcKeyStatus precompile and verifies with pqcVerify. Transactions run through a scoped EVM window (payroll + token only). TypeScript CLI on
   @qorechain/sdk and QoreSign for key registration with proof of possession, hybrid-signed transfers, fUSD conversion and a live Q-Day attack
-  simulation; React + wagmi + RainbowKit dashboard with QoreX. 19 Hardhat tests, two-stage QCAI audit.
+  simulation; React + wagmi + RainbowKit dashboard with QoreX. 22 Hardhat tests, two-stage QCAI audit.
 - **Kits used (only what is in the code):** create-qorechain-dapp, QoreChain SDK (TypeScript), QoreSign, QoreX integrations (RainbowKit).
 - **Network features:** hybrid-signed transactions, ML-DSA-87 account keys, PQC precompiles (pqcVerify, pqcKeyStatus), scoped EVM window,
   QoreX wallet, fUSD.
@@ -188,7 +188,7 @@ Record the screen with your voice (OBS Studio, or Windows Game Bar `Win + G`). U
 | 0:45–1:25 | Add employee → signing dialog → QoreX approve → submit | "Adding an employee needs the employer's ML-DSA-87 signature over this exact text, nonce and deadline included. The contract checks it on chain with pqcVerify against the key from pqcKeyStatus." |
 | 1:25–1:45 | Employee tab: claim; change payout | "Only the employee's own post-quantum key can change where they're paid. That stops payroll-diversion fraud." |
 | 1:45–2:25 | Q-Day drill tab → Run the attack | "Say a quantum computer recovers the employer's secp256k1 key. Ghost employee: blocked. Drain treasury: blocked. Raise limit: blocked. Redirect salary: blocked. The most they get is today's capped allowance, and Lockdown stops even that." |
-| 2:25–2:50 | Terminal: `npm run payroll -- selftest`, `npm test` | "Real ML-DSA-87 through the live precompiles: true, and false when one bit changes. 19 tests pass. Every transaction goes through a scoped EVM window." |
+| 2:25–2:50 | Terminal: `npm run payroll -- selftest`, `npm test` | "Real ML-DSA-87 through the live precompiles: true, and false when one bit changes. 22 tests pass. Every transaction goes through a scoped EVM window." |
 | 2:50–3:00 | README | "LatticePay: payroll that survives Q-Day." |
 
 ## Step 10: build in public

@@ -9,7 +9,8 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 | | |
 |---|---|
 | Demo video | _TODO: link (≤ 3 min)_ |
-| Payroll contract (testnet) | `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l` / `0x2a20df3072d9fae2d2e6ffd8e7d5fa1d53fd2247` (salaries in fUSD, daily limit 500 fUSD, deployed 29 Nov 2026 at block 10,953,019) |
+| Payroll contract (testnet) | `qor10uqd7umfhmzq6f4qlycwpgn6j9hg4rxgdsvv7s` / `0x7f00df7369bec40d26a0f930e0a27a916e8a8cc8` (audit stage 1 fixes; salaries in fUSD, daily limit 500 fUSD; deployed 29 Nov 2026 at block 10,954,380) |
+| First deployment (pre-audit draft, retired) | `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l` / `0x2a20df3072d9fae2d2e6ffd8e7d5fa1d53fd2247`: employee removed and paid out, free balance moved back with a PQ-signed treasury withdrawal |
 | Employer account | `qor1h25gm3plezr2773qa9mqppd5rs9j2s4w540zxe` / `0xBAa88dC43fC886af7a20e9760085b41c0B2542AE` (ML-DSA-87 key registered with proof of possession) |
 | Demo employee account | `qor189qmxejjgeaypxhmarhck85szehjgskafpa20l` / `0x3941b36652467a409AfBE8Ef8b1E90166f2442dd` |
 | Hybrid-signed tx | [`023781FB…F9D2`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/023781FB4F5B16A1A92C973A8AE3AB999ACDE90B3EA70F552ED89CA28703F9D2): 5 QOR employer → employee, 4627-byte ML-DSA-87 signature, `pqc_hybrid_verify: verified` |
@@ -17,22 +18,23 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 
 ### Live on testnet (29 Nov 2026)
 
-Everything below ran against the deployed contract on `qorechain-diana`, through a scoped EVM window limited to the payroll and fUSD
-contracts.
+Everything below ran against the current (audited) contract on `qorechain-diana`, through a scoped EVM window limited to the payroll and
+fUSD contracts. The same flow first ran on the pre-audit deployment the same morning.
 
 | Step | Result | Tx |
 |---|---|---|
-| Faucet fUSD (bank coin) → ERC-20, `MsgConvertCoin`, hybrid-signed | 1,000 fUSD usable by the contract | [`5C33E135…F71E`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/5C33E135B896AF1F8D1BEB979F5D5C79881F909C920E8BEFEAA41B497B8BF71E) |
-| Scoped EVM window (hybrid-signed), `allowedTargets = [payroll, fUSD]` | 3,000 blocks, 25 txs | [`3774BE0A…E0D7`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/3774BE0A1F06B54F9119D46F98705AA6037BF2013C3F5C8E331C0877FCA6E0D7) |
+| Faucet fUSD (bank coin) → ERC-20, `MsgConvertCoin`, hybrid-signed | 1,000 fUSD usable by contracts | [`5C33E135…F71E`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/5C33E135B896AF1F8D1BEB979F5D5C79881F909C920E8BEFEAA41B497B8BF71E) |
+| Scoped EVM window (hybrid-signed), `allowedTargets = [payroll, fUSD]` | 3,000 blocks, 25 txs | [`7415B1C2…5308`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/7415B1C2EEAA59CCA4D25BCB4DB730C723666C5A48629EAF3B8988DA8E0D5308) |
 | `selftest`: real ML-DSA-87 through the live precompiles | `pqcKeyStatus` registered + proven; `pqcVerify` true, 1 flipped bit → false | read only |
-| Fund the payroll | 1,000 fUSD in the treasury | `0x62928ca1…98bf` |
-| Add employee at 3,000 fUSD/month, **employer's ML-DSA-87 signature** (4,627 bytes) | salary streams every second | `0x6a3c1b9e…b5aa` |
-| Claim earned salary | paid to the employee's payout address | `0x51f0fa1f…3b6c` |
-| Change payout address, **employee's ML-DSA-87 signature**, relayed by the employer | payout redirected only by its owner | `0x84e650b4…73a3` |
-| Classical-key withdrawal of 10 fUSD (under the daily limit) | allowed | `0xf096d3ff…7993` |
-| Lockdown (classical key) | classical withdrawals frozen; the next one is refused with `Locked` | `0xdf568695…097c` |
-| Unlock, **employer's ML-DSA-87 signature** | unfrozen | `0x71ec1462…2a36` |
-| `attack`: Q-Day simulation with the employer's classical key and a forged PQ key | ghost employee, treasury drain, raising the limit and salary diversion all **BLOCKED** (`BadPqSignature`); 500.000001 fUSD refused with `DailyLimitExceeded` | simulated, nothing spent |
+| Fund the payroll | 900 fUSD in the treasury | `0xe79238b1…f872` |
+| Add employee at 3,000 fUSD/month: employer's account + **employer's ML-DSA-87 signature** (4,627 bytes) | salary streams every second | `0x242d013d…2e52` |
+| Claim earned salary | paid to the employee's payout address | `0xfe04b696…4c67` |
+| Change payout address, **employee's ML-DSA-87 signature**, relayed by the employer | payout redirected only by its owner | `0x9bf357a3…3175` |
+| Classical-key withdrawal of 10 fUSD (under the daily limit) | allowed | `0x553fee62…69c1` |
+| Lockdown (classical key) | classical withdrawals frozen; the next one is refused with `Locked` | `0x92bada74…7201` |
+| Unlock: employer's account + **employer's ML-DSA-87 signature** | unfrozen | `0xb9dc1f8d…fa21` |
+| `attack`: Q-Day simulation with the employer's classical key and a forged PQ key | ghost employee, treasury drain, raising the limit and salary diversion all **BLOCKED** (`BadPqSignature`); 490.000001 fUSD refused with `DailyLimitExceeded` | simulated, nothing spent |
+| Retiring the first deployment: remove employee, then treasury withdrawal, both **employer's ML-DSA-87 signature** | stream stopped, wages paid, 987.86 fUSD moved back | `0xedcea9d2…769b`, `0xc64e02f8…f5f7` |
 
 Full addresses and the deploy tx are in [`contracts/deployments/testnet.json`](contracts/deployments/testnet.json).
 
@@ -65,10 +67,13 @@ LatticePay is a payroll contract with three layers of post-quantum defence:
 | Claim earned salary (always paid to the employee's payout address) | anyone (relayer friendly) |
 | Withdraw up to the daily limit, from the free balance only | employer's **classical** key (bounded loss) |
 | Lockdown (freeze classical withdrawals) | employer's **classical** key (only makes things safer) |
-| Add / change / remove employees | employer's **ML-DSA-87** signature |
-| Treasury withdrawal of any size (free balance only) | employer's **ML-DSA-87** signature |
-| Change the daily limit, lift lockdown | employer's **ML-DSA-87** signature |
-| Change where an employee is paid | **that employee's** ML-DSA-87 signature |
+| Add / change / remove employees | employer's account **and** its **ML-DSA-87** signature (hybrid) |
+| Treasury withdrawal of any size (free balance only) | employer's account **and** its **ML-DSA-87** signature (hybrid) |
+| Change the daily limit, lift lockdown | employer's account **and** its **ML-DSA-87** signature (hybrid) |
+| Change where an employee is paid | **that employee's** ML-DSA-87 signature (anyone may relay it, so the employee needs no gas) |
+
+Employer actions are hybrid, like QoreChain's own transactions: a stolen classical key alone fails the ML-DSA-87 check, and a
+leaked or broken ML-DSA-87 key alone fails the sender check.
 
 **Q-Day worst case:** an attacker who recovers the employer's secp256k1 key can take at most the daily limit, from the free balance only, until
 the employer locks the payroll. They cannot add ghost employees, change salaries, drain the treasury, raise the limit, or redirect a single
@@ -130,7 +135,7 @@ contracts/                    Hardhat 3 project (from create-qorechain-dapp -t h
   contracts/interfaces/IQorePqc.sol   QoreChain PQC precompile interface
   contracts/mocks/MockQorePqc.sol     test-only precompile stand-in
   contracts/demo/DemoUSD.sol          test-only stablecoin
-  test/LatticePayroll.ts         19 tests (node:test + viem)
+  test/LatticePayroll.ts         22 tests (node:test + viem)
   scripts/qore.ts                accounts, PQ keys, hybrid txs, EVM windows, fUSD conversion
   scripts/deploy.ts              deploy to testnet
   scripts/payroll.ts             run the payroll, Q-Day attack simulation, live precompile self-test
@@ -149,7 +154,7 @@ Requirements: Node.js 22+, the [QoreX](https://chromewebstore.google.com/detail/
 cd contracts
 npm install
 npm run build
-npm test                         # 19 passing
+npm test                         # 22 passing
 
 # 2. testnet setup (employer)
 npm run qore -- new-account employer     # 24 words saved to .env, prints qor1/0x addresses
@@ -182,9 +187,9 @@ npm run dev                              # http://localhost:5173
 
 ## Tests
 
-`npm test` in `contracts/` runs 19 tests on Hardhat's simulated EVM: streaming maths, the liabilities invariant, salary changes, removal,
+`npm test` in `contracts/` runs 22 tests on Hardhat's simulated EVM: streaming maths, the liabilities invariant, salary changes, removal,
 partial payment when the treasury is short, daily cap, ring-fencing, lockdown, signature binding to key, message, nonce and deadline,
-unregistered / unproven / wrong-algorithm keys, relaying, payroll diversion, a byte-for-byte check against QoreSign's message format with a real
+unregistered / unproven / wrong-algorithm keys, hybrid employer actions (account + ML-DSA-87), relaying an employee's signed payout change, wage rounding, front-running a claim, payroll diversion, a byte-for-byte check against QoreSign's message format with a real
 ML-DSA-87 key, and a full **Q-Day drill**.
 
 The simulated EVM has no QoreChain precompiles, so the tests install a mock at `0x…0a01` / `0x…0a02`. Real ML-DSA-87 verification
