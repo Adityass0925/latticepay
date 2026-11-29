@@ -9,11 +9,32 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 | | |
 |---|---|
 | Demo video | _TODO: link (≤ 3 min)_ |
-| Payroll contract (testnet) | _TODO: `0x…` (from `contracts/deployments/testnet.json`)_ |
+| Payroll contract (testnet) | `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l` / `0x2a20df3072d9fae2d2e6ffd8e7d5fa1d53fd2247` (salaries in fUSD, daily limit 500 fUSD, deployed 29 Nov 2026 at block 10,953,019) |
 | Employer account | `qor1h25gm3plezr2773qa9mqppd5rs9j2s4w540zxe` / `0xBAa88dC43fC886af7a20e9760085b41c0B2542AE` (ML-DSA-87 key registered with proof of possession) |
 | Demo employee account | `qor189qmxejjgeaypxhmarhck85szehjgskafpa20l` / `0x3941b36652467a409AfBE8Ef8b1E90166f2442dd` |
 | Hybrid-signed tx | [`023781FB…F9D2`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/023781FB4F5B16A1A92C973A8AE3AB999ACDE90B3EA70F552ED89CA28703F9D2): 5 QOR employer → employee, 4627-byte ML-DSA-87 signature, `pqc_hybrid_verify: verified` |
 | Audit reports | [docs/AUDIT.md](docs/AUDIT.md) |
+
+### Live on testnet (29 Nov 2026)
+
+Everything below ran against the deployed contract on `qorechain-diana`, through a scoped EVM window limited to the payroll and fUSD
+contracts.
+
+| Step | Result | Tx |
+|---|---|---|
+| Faucet fUSD (bank coin) → ERC-20, `MsgConvertCoin`, hybrid-signed | 1,000 fUSD usable by the contract | [`5C33E135…F71E`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/5C33E135B896AF1F8D1BEB979F5D5C79881F909C920E8BEFEAA41B497B8BF71E) |
+| Scoped EVM window (hybrid-signed), `allowedTargets = [payroll, fUSD]` | 3,000 blocks, 25 txs | [`3774BE0A…E0D7`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/3774BE0A1F06B54F9119D46F98705AA6037BF2013C3F5C8E331C0877FCA6E0D7) |
+| `selftest`: real ML-DSA-87 through the live precompiles | `pqcKeyStatus` registered + proven; `pqcVerify` true, 1 flipped bit → false | read only |
+| Fund the payroll | 1,000 fUSD in the treasury | `0x62928ca1…98bf` |
+| Add employee at 3,000 fUSD/month, **employer's ML-DSA-87 signature** (4,627 bytes) | salary streams every second | `0x6a3c1b9e…b5aa` |
+| Claim earned salary | paid to the employee's payout address | `0x51f0fa1f…3b6c` |
+| Change payout address, **employee's ML-DSA-87 signature**, relayed by the employer | payout redirected only by its owner | `0x84e650b4…73a3` |
+| Classical-key withdrawal of 10 fUSD (under the daily limit) | allowed | `0xf096d3ff…7993` |
+| Lockdown (classical key) | classical withdrawals frozen; the next one is refused with `Locked` | `0xdf568695…097c` |
+| Unlock, **employer's ML-DSA-87 signature** | unfrozen | `0x71ec1462…2a36` |
+| `attack`: Q-Day simulation with the employer's classical key and a forged PQ key | ghost employee, treasury drain, raising the limit and salary diversion all **BLOCKED** (`BadPqSignature`); 500.000001 fUSD refused with `DailyLimitExceeded` | simulated, nothing spent |
+
+Full addresses and the deploy tx are in [`contracts/deployments/testnet.json`](contracts/deployments/testnet.json).
 
 ---
 
