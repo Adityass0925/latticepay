@@ -165,10 +165,10 @@ export function HowItWorks() {
     ["Claim earned salary", "anyone (relayer friendly)", "always paid to the employee's own payout address"],
     ["Withdraw up to the daily limit", "employer's classical key", "bounded: the most a stolen key can take"],
     ["Lockdown", "employer's classical key", "only makes things safer"],
-    ["Add / change / remove employees", "employer's ML-DSA-87 key", "verified on chain"],
-    ["Treasury withdrawal (any size)", "employer's ML-DSA-87 key", "free balance only, never earned wages"],
-    ["Change the daily limit, lift lockdown", "employer's ML-DSA-87 key", "verified on chain"],
-    ["Change where an employee is paid", "that employee's ML-DSA-87 key", "stops payroll-diversion fraud"],
+    ["Add / change / remove employees", "employer's account + ML-DSA-87 key", "hybrid: both keys, verified on chain"],
+    ["Treasury withdrawal (any size)", "employer's account + ML-DSA-87 key", "free balance only, never earned wages"],
+    ["Change the daily limit, lift lockdown", "employer's account + ML-DSA-87 key", "hybrid: both keys, verified on chain"],
+    ["Change where an employee is paid", "that employee's ML-DSA-87 key", "anyone may relay it; stops payroll-diversion fraud"],
   ];
   return (
     <div className="panel-grid">
@@ -201,7 +201,8 @@ export function HowItWorks() {
           <li>
             <b>Contract:</b> every sensitive action carries an ML-DSA-87 signature over a human-readable, nonce-bound, expiring message. The contract
             reads the signer&apos;s registered key from the <code>pqcKeyStatus</code> precompile and verifies with <code>pqcVerify</code>. No key is
-            stored in the contract, so key rotation just works.
+            stored in the contract, so key rotation just works. Employer actions must also come from the employer&apos;s account, so they are hybrid
+            like QoreChain&apos;s own transactions.
           </li>
           <li>
             <b>Money rules:</b> salaries stream every second; earned wages are ring-fenced from the employer; the classical key alone is capped per day

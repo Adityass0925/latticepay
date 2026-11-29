@@ -75,7 +75,8 @@ export function EmployerPanel({ p, ask }: { p: PayrollState; ask: Ask }) {
       {!isEmployer && (
         <div className="notice">
           You are viewing as {address ? short(address) : "a visitor"}. The employer is <span className="mono">{short(p.employer)}</span>. Anyone can
-          fund, claim and submit PQ-signed authorisations; only the employer&apos;s account can use the classical daily allowance.
+          fund and pay out earned salary. Employer actions are hybrid: they must come from the employer&apos;s account AND carry its ML-DSA-87
+          signature.
         </div>
       )}
 
@@ -116,6 +117,7 @@ export function EmployerPanel({ p, ask }: { p: PayrollState; ask: Ask }) {
                     <>
                       <button
                         className="btn btn-small btn-ghost"
+                        disabled={!isEmployer}
                         onClick={() => {
                           const v = parse(prompt(`New monthly salary in ${p.symbol}`) ?? "", p.decimals);
                           if (v) employerAsk(`Change salary of ${short(e.address)}`, "setSalaryMessage", "setSalary", [e.address, v]);
@@ -125,6 +127,7 @@ export function EmployerPanel({ p, ask }: { p: PayrollState; ask: Ask }) {
                       </button>
                       <button
                         className="btn btn-small btn-ghost"
+                        disabled={!isEmployer}
                         onClick={() => employerAsk(`Remove ${short(e.address)}`, "removeEmployeeMessage", "removeEmployee", [e.address])}
                       >
                         Remove
@@ -144,7 +147,7 @@ export function EmployerPanel({ p, ask }: { p: PayrollState; ask: Ask }) {
           <input className="input" placeholder={`Monthly ${p.symbol}`} value={salary} onChange={(e) => setSalary(e.target.value)} />
           <button
             className="btn btn-primary"
-            disabled={!isAddress(emp) || (payout !== "" && !isAddress(payout)) || !salaryV}
+            disabled={!isEmployer || !isAddress(emp) || (payout !== "" && !isAddress(payout)) || !salaryV}
             onClick={() =>
               employerAsk("Add employee", "addEmployeeMessage", "addEmployee", [emp as Address, (payout || emp) as Address, salaryV!])
             }
@@ -189,7 +192,7 @@ export function EmployerPanel({ p, ask }: { p: PayrollState; ask: Ask }) {
           <input className="input" placeholder={`Amount ${p.symbol} (free: ${money(p.free, p.decimals, p.symbol)})`} value={tAmt} onChange={(e) => setTAmt(e.target.value)} />
           <button
             className="btn"
-            disabled={!tV || !address}
+            disabled={!isEmployer || !tV}
             onClick={() => employerAsk("Treasury withdrawal", "treasuryWithdrawMessage", "treasuryWithdraw", [address!, tV!])}
           >
             Withdraw to my wallet
@@ -197,10 +200,10 @@ export function EmployerPanel({ p, ask }: { p: PayrollState; ask: Ask }) {
         </div>
         <div className="form-row">
           <input className="input" placeholder={`New daily limit ${p.symbol}`} value={limit} onChange={(e) => setLimit(e.target.value)} />
-          <button className="btn" disabled={!limitV} onClick={() => employerAsk("Change daily limit", "setDailyLimitMessage", "setDailyLimit", [limitV!])}>
+          <button className="btn" disabled={!isEmployer || !limitV} onClick={() => employerAsk("Change daily limit", "setDailyLimitMessage", "setDailyLimit", [limitV!])}>
             Set daily limit
           </button>
-          <button className="btn" disabled={!p.locked} onClick={() => employerAsk("Lift lockdown", "unlockMessage", "unlock", [])}>
+          <button className="btn" disabled={!isEmployer || !p.locked} onClick={() => employerAsk("Lift lockdown", "unlockMessage", "unlock", [])}>
             Lift lockdown
           </button>
         </div>
