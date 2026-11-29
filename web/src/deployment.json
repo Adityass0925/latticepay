@@ -2,12 +2,12 @@
   "network": "qorechain-testnet",
   "evmChainId": 9800,
   "cosmosChainId": "qorechain-diana",
-  "payroll": null,
-  "token": null,
+  "payroll": "0x2a20df3072d9fae2d2e6ffd8e7d5fa1d53fd2247",
+  "token": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
   "tokenSymbol": "fUSD",
   "tokenDecimals": 6,
-  "employer": null,
-  "deployBlock": "0",
-  "deployTx": null,
-  "deployedAt": null
+  "employer": "0xBAa88dC43fC886af7a20e9760085b41c0B2542AE",
+  "deployBlock": "10953019",
+  "deployTx": "0x9622d435ec7eeaf454f0a420748e4de5a824039a2fcbfa28015026cbbc8945f5",
+  "deployedAt": "2026-11-29T05:56:44.835Z"
 }
