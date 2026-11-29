@@ -52,7 +52,8 @@ export function QDaySimulator({ p }: { p: PayrollState }) {
         : []),
       ...(p.locked ? [{ label: "Lift the lockdown", fn: "unlock", messageFn: "unlockMessage", args: [] }] : []),
       {
-        label: `Withdraw ${money(p.remainingToday + 1n, p.decimals, p.symbol)} with the classical key`,
+        // One base unit over what is left today; show every decimal so it doesn't round to the allowed amount.
+        label: `Withdraw ${money(p.remainingToday + 1n, p.decimals, p.symbol, p.decimals)} with the classical key (1 unit over today's allowance)`,
         fn: "withdrawWithinLimit",
         args: [GHOST, p.remainingToday + 1n],
       },
