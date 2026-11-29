@@ -21,11 +21,21 @@ The first audit each UTC day is free; extra audits on testnet cost test QOR.
 
 ## Stage 1: draft
 
-_Date: TODO · Score: TODO / 100 · Risk: TODO · Findings: TODO_
+_Date: 29 Nov 2026 · Score: **85 / 100** · Risk: MEDIUM · Quantum readiness: not scored for this setting · Findings: 4 (1 high, 1 medium,
+1 low, 1 info) · Report: [`audit/stage1-report.pdf`](audit/stage1-report.pdf)_
 
-| # | Severity | Finding | Fix | Test |
-|---|---|---|---|---|
-| 1 | | | | |
+Input: `IQorePqc.sol` followed by `LatticePayroll_v0_draft.sol`, pasted as one file (line numbers in the report count from the top of that
+paste).
+
+| # | Severity | Finding | Assessment | Fix | Test |
+|---|---|---|---|---|---|
+| 1 | High | Missing access control on `setDailyLimit` and `unlock` | Not exploitable in the draft: both call `_authorize(employer, …)`, so they already need the employer's ML-DSA-87 signature, checked on chain by `pqcVerify` against the key from `pqcKeyStatus`. Anyone could only *relay* a signature the employer made. We still took the hint as defence in depth. | Every employer action (`addEmployee`, `setSalary`, `removeEmployee`, `treasuryWithdraw`, `setDailyLimit`, `unlock`) is now `onlyEmployer` **and** PQ-signed: hybrid, like QoreChain's own transactions, so it stays safe while either secp256k1 or ML-DSA-87 holds. `changePayout` stays relayable on purpose (the employee's own ML-DSA-87 signature, no gas needed). | `employer actions are hybrid: the employer's account AND its ML-DSA-87 signature`; `lets anyone relay an employee's PQ-signed payout change` |
+| 2 | Medium | Potential overflow / division by zero in `_ceilDiv` | False positive: `_ceilDiv` was internal and only ever called with the constant `WAD = 1e18`, and `(a - 1) / b + 1` cannot overflow for `a ≥ 1`. Solidity 0.8 would revert on a zero divisor anyway. | Replaced with OpenZeppelin's audited `Math.ceilDiv`, which reverts explicitly on a zero divisor. | `rounds earned wages UP when ring-fencing them, and zero stays zero` |
+| 3 | Low | Front-running in `claim` | By design: `claim(employee)` pays exactly what the employee has earned, always to the payout address the employee chose with their own ML-DSA-87 key. The caller chooses neither the amount nor the recipient, so jumping ahead gains nothing. That is what makes it relayer friendly. | Documented in the NatSpec. | `front-running a claim gains the caller nothing` |
+| 4 | Info | Unbounded `_employeeList` | No function loops over the list on chain (`employeeCount` / `employeeAt` are index lookups for the dashboard), so its length cannot make any call run out of gas. It only grows through an employer-signed `addEmployee`, and a returning employee is not pushed twice. | Documented in the NatSpec; no cap needed. | n/a |
+
+The fixed contract was redeployed the same day (see the README) after `npm test` passed with 22 tests. The pre-audit deployment was retired
+with a PQ-signed `removeEmployee` and `treasuryWithdraw`.
 
 ## Stage 2: final
 
