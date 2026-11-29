@@ -6,6 +6,7 @@ import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IER
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 import {IQorePqc} from "./interfaces/IQorePqc.sol";
 
@@ -21,10 +22,16 @@ import {IQorePqc} from "./interfaces/IQorePqc.sol";
 ///   | claim earned salary (paid to payout addr)| anyone (relayer friendly)                 |
 ///   | withdraw up to the daily limit           | employer's classical key (bounded loss)   |
 ///   | lockdown (freeze limited withdrawals)    | employer's classical key (safe direction) |
-///   | add employee / change salary / remove    | employer's ML-DSA-87 signature            |
-///   | withdraw any amount of the free treasury | employer's ML-DSA-87 signature            |
-///   | change the daily limit / unlock          | employer's ML-DSA-87 signature            |
+///   | add employee / change salary / remove    | employer's account AND ML-DSA-87 signature|
+///   | withdraw any amount of the free treasury | employer's account AND ML-DSA-87 signature|
+///   | change the daily limit / unlock          | employer's account AND ML-DSA-87 signature|
 ///   | change where an employee is paid         | that EMPLOYEE's ML-DSA-87 signature       |
+///   |                                          | (anyone may relay it: no gas or window    |
+///   |                                          | needed by the employee)                   |
+///
+/// Employer actions are hybrid, like QoreChain's own transactions: they must be
+/// sent by the employer's account (secp256k1) AND carry the employer's
+/// ML-DSA-87 signature, so they stay safe while either algorithm holds.
 ///
 /// ML-DSA-87 signatures are verified on chain by QoreChain's `pqcVerify`
 /// precompile against the key the signer registered on chain (`pqcKeyStatus`
@@ -82,6 +89,10 @@ contract LatticePayroll is ReentrancyGuard {
     }
 
     mapping(address => Employee) internal _employees;
+    /// @dev Only for off-chain enumeration (employeeCount / employeeAt). No function
+    ///      loops over it, so its length can never make a call run out of gas, and it
+    ///      only grows through an employer-signed addEmployee (a returning employee is
+    ///      not pushed twice).
     address[] internal _employeeList;
 
     /// @notice Per-signer counter included in every signed message: a signature works once.
@@ -170,7 +181,8 @@ contract LatticePayroll is ReentrancyGuard {
     /// @notice Pay `employee` everything they have earned so far, to their payout address.
     /// @dev Anyone may call it: the money can only go to the payout address the employee
     ///      chose with their own ML-DSA-87 key. If the treasury runs short it pays what it
-    ///      can and the rest stays owed.
+    ///      can and the rest stays owed. Front-running a claim gains the caller nothing: the
+    ///      amount and the recipient are fixed by the contract, not by the caller.
     function claim(address employee) external nonReentrant returns (uint256 paid) {
         Employee storage e = _employees[employee];
         if (!e.known) revert UnknownEmployee(employee);
@@ -219,7 +231,7 @@ contract LatticePayroll is ReentrancyGuard {
         }
     }
 
-    // ======================================== employer, ML-DSA-87 signed actions
+    // ============================ employer, hybrid: account AND ML-DSA-87 signature
 
     function addEmployee(
         address employee,
@@ -227,7 +239,7 @@ contract LatticePayroll is ReentrancyGuard {
         uint256 monthlySalary,
         uint256 deadline,
         bytes calldata pqSignature
-    ) external nonReentrant {
+    ) external onlyEmployer nonReentrant {
         if (employee == address(0) || payout == address(0)) revert ZeroAddress();
         if (monthlySalary == 0) revert ZeroAmount();
         Employee storage e = _employees[employee];
@@ -251,6 +263,7 @@ contract LatticePayroll is ReentrancyGuard {
 
     function setSalary(address employee, uint256 monthlySalary, uint256 deadline, bytes calldata pqSignature)
         external
+        onlyEmployer
         nonReentrant
     {
         if (monthlySalary == 0) revert ZeroAmount();
@@ -268,7 +281,11 @@ contract LatticePayroll is ReentrancyGuard {
     }
 
     /// @notice Stop an employee's stream. What they already earned stays claimable.
-    function removeEmployee(address employee, uint256 deadline, bytes calldata pqSignature) external nonReentrant {
+    function removeEmployee(address employee, uint256 deadline, bytes calldata pqSignature)
+        external
+        onlyEmployer
+        nonReentrant
+    {
         Employee storage e = _employees[employee];
         if (!e.active) revert NotActive(employee);
         _authorize(employer, deadline, removeEmployeeMessage(employee, deadline), pqSignature);
@@ -285,6 +302,7 @@ contract LatticePayroll is ReentrancyGuard {
     /// @notice Withdraw any amount of the FREE treasury (never employees' earned wages).
     function treasuryWithdraw(address to, uint256 amount, uint256 deadline, bytes calldata pqSignature)
         external
+        onlyEmployer
         nonReentrant
     {
         if (to == address(0)) revert ZeroAddress();
@@ -298,13 +316,13 @@ contract LatticePayroll is ReentrancyGuard {
         token.safeTransfer(to, amount);
     }
 
-    function setDailyLimit(uint256 newLimit, uint256 deadline, bytes calldata pqSignature) external {
+    function setDailyLimit(uint256 newLimit, uint256 deadline, bytes calldata pqSignature) external onlyEmployer {
         _authorize(employer, deadline, setDailyLimitMessage(newLimit, deadline), pqSignature);
         emit DailyLimitChanged(dailyLimit, newLimit);
         dailyLimit = newLimit;
     }
 
-    function unlock(uint256 deadline, bytes calldata pqSignature) external {
+    function unlock(uint256 deadline, bytes calldata pqSignature) external onlyEmployer {
         _authorize(employer, deadline, unlockMessage(deadline), pqSignature);
         if (locked) {
             locked = false;
@@ -317,6 +335,9 @@ contract LatticePayroll is ReentrancyGuard {
     /// @notice Change where `employee` is paid. Needs the EMPLOYEE's own ML-DSA-87
     ///         signature: neither the employer nor a thief with the employee's
     ///         classical key can divert a salary (the classic "payroll diversion" fraud).
+    /// @dev Any account may submit it (usually the employer relays it), so the employee
+    ///      needs no gas or EVM window. The signature binds the employee, the new payout,
+    ///      this contract, the chain, a nonce and a deadline.
     function changePayout(address employee, address newPayout, uint256 deadline, bytes calldata pqSignature)
         external
         nonReentrant
@@ -448,7 +469,7 @@ contract LatticePayroll is ReentrancyGuard {
 
     /// @notice All earned, unclaimed salary (rounded up), in token base units.
     function totalLiabilities() public view returns (uint256) {
-        return _ceilDiv(_liabilitiesNowWad(), WAD);
+        return Math.ceilDiv(_liabilitiesNowWad(), WAD);
     }
 
     /// @notice Treasury the employer may still withdraw: balance minus earned wages.
@@ -531,7 +552,8 @@ contract LatticePayroll is ReentrancyGuard {
     /// @dev Call after _accrueGlobal().
     function _freeBalance() internal view returns (uint256) {
         uint256 balance = token.balanceOf(address(this));
-        uint256 liabilities = _ceilDiv(_liabilitiesWad, WAD);
+        // Rounded UP so wages are never under-protected (OpenZeppelin's audited ceilDiv; WAD is never 0).
+        uint256 liabilities = Math.ceilDiv(_liabilitiesWad, WAD);
         return balance > liabilities ? balance - liabilities : 0;
     }
 
@@ -541,9 +563,5 @@ contract LatticePayroll is ReentrancyGuard {
             spendDay = today;
             spentToday = 0;
         }
-    }
-
-    function _ceilDiv(uint256 a, uint256 b) internal pure returns (uint256) {
-        return a == 0 ? 0 : (a - 1) / b + 1;
     }
 }

@@ -306,11 +306,81 @@ describe("LatticePayroll", async () => {
     await viem.assertions.revertWithCustomErrorWithArgs(tryUnlock(), f.payroll, "UnsupportedPqAlgorithm", [2]);
   });
 
-  it("lets a relayer submit a PQ-signed action", async () => {
+  // Audit stage 1, finding 1: setDailyLimit / unlock "missing access control".
+  it("employer actions are hybrid: the employer's account AND its ML-DSA-87 signature", async () => {
     const f = await loadFixture(deployFixture);
-    await addEmployee(f, alice, alicePayout, usd("3000"), { sender: f.byBob.payroll });
-    const [known, active, payout] = await f.payroll.read.getEmployee([alice]);
-    assert.deepEqual([known, active, payout], [true, true, alicePayout]);
+    // A VALID employer signature is refused when someone else submits it...
+    await viem.assertions.revertWithCustomError(
+      addEmployee(f, alice, alicePayout, usd("3000"), { sender: f.byBob.payroll }),
+      f.payroll,
+      "NotEmployer",
+    );
+    const d = await deadline();
+    const limitText = await f.payroll.read.setDailyLimitMessage([usd("1000000"), d]);
+    await viem.assertions.revertWithCustomError(
+      f.byMallory.payroll.write.setDailyLimit([usd("1000000"), d, mockSign(KEY.employer, limitText)]),
+      f.payroll,
+      "NotEmployer",
+    );
+    await f.byEmployer.payroll.write.lockdown();
+    const unlockText = await f.payroll.read.unlockMessage([d]);
+    await viem.assertions.revertWithCustomError(
+      f.byMallory.payroll.write.unlock([d, mockSign(KEY.employer, unlockText)]),
+      f.payroll,
+      "NotEmployer",
+    );
+    const treasuryText = await f.payroll.read.treasuryWithdrawMessage([mallory, usd("1"), d]);
+    await viem.assertions.revertWithCustomError(
+      f.byMallory.payroll.write.treasuryWithdraw([mallory, usd("1"), d, mockSign(KEY.employer, treasuryText)]),
+      f.payroll,
+      "NotEmployer",
+    );
+    // ...nothing changed, and no nonce was used up...
+    assert.equal(await f.payroll.read.dailyLimit(), usd("500"));
+    assert.equal(await f.payroll.read.locked(), true);
+    assert.equal(await f.payroll.read.pqNonce([employer]), 0n);
+    // ...and the same signatures work from the employer's own account.
+    await f.byEmployer.payroll.write.unlock([d, mockSign(KEY.employer, unlockText)]);
+    assert.equal(await f.payroll.read.locked(), false);
+  });
+
+  it("lets anyone relay an employee's PQ-signed payout change (the employee needs no gas)", async () => {
+    const f = await loadFixture(deployFixture);
+    await addEmployee(f, alice, alicePayout, usd("3000"));
+    const d = await deadline();
+    const newPayout = getAddress("0x00000000000000000000000000000000000b0a75");
+    const text = await f.payroll.read.changePayoutMessage([alice, newPayout, d]);
+    await f.byBob.payroll.write.changePayout([alice, newPayout, d, mockSign(KEY.alice, text)]);
+    const [, , payout] = await f.payroll.read.getEmployee([alice]);
+    assert.equal(payout, newPayout);
+  });
+
+  // Audit stage 1, finding 2: "_ceilDiv" (now OpenZeppelin Math.ceilDiv).
+  it("rounds earned wages UP when ring-fencing them, and zero stays zero", async () => {
+    const f = await loadFixture(deployFixture);
+    const treasury = usd("10000");
+    assert.equal(await f.payroll.read.totalLiabilities(), 0n);
+    assert.equal(await f.payroll.read.freeBalance(), treasury);
+
+    await addEmployee(f, alice, alicePayout, usd("3000"));
+    await time.increase(1); // one second of a 3,000/month salary = 1157.407... base units
+    assert.equal(await f.payroll.read.owedTo([alice]), 1157n); // the employee is owed the floor
+    assert.equal(await f.payroll.read.totalLiabilities(), 1158n); // the employer must keep the ceiling
+    assert.equal(await f.payroll.read.freeBalance(), treasury - 1158n);
+  });
+
+  // Audit stage 1, finding 3: "front-running in claim".
+  it("front-running a claim gains the caller nothing", async () => {
+    const f = await loadFixture(deployFixture);
+    await addEmployee(f, alice, alicePayout, usd("3000"));
+    await time.increase(10 * 24 * 3600);
+    const before = await f.token.read.balanceOf([f.payroll.address]);
+
+    await f.byMallory.payroll.write.claim([alice]); // Mallory jumps in before Alice
+    const paid = await f.token.read.balanceOf([alicePayout]);
+    assert.ok(paid > usd("999"));
+    assert.equal(await f.token.read.balanceOf([mallory]), 0n);
+    assert.equal(before - (await f.token.read.balanceOf([f.payroll.address])), paid);
   });
 
   it("puts a human-readable, nonce-bound text in front of the signer", async () => {
