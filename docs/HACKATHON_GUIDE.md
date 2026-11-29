@@ -45,7 +45,7 @@ You are solo, which is fine for this category (1 to 3).
 1. Install QoreX from the official store listing:
    [Chrome / Edge / Brave](https://chromewebstore.google.com/detail/qorex/cflpnggbnnifibblifgbeobogdpfjpcg) or
    [Firefox](https://addons.mozilla.org/firefox/addon/qorex/).
-2. In QoreX: Settings → Developer mode → **Switch to testnet (diana)**.
+2. In the QoreX extension popup, tap the **version number at the bottom 7 times** (this shows Developer mode), then **Switch to testnet (diana)**.
 3. Write down its 24-word recovery phrase on paper. Deleting the extension deletes the keys.
 
 ## Step 2: accounts and keys (PowerShell, in `contracts/`)

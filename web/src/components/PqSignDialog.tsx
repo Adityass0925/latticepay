@@ -91,6 +91,10 @@ export function PqSignDialog({ req, payroll, onClose }: { req: PqRequest; payrol
 
   const cmd = text ? cliSignCommand(req.signerRole, text) : "";
   const canQorexSign = hasQorex() && address?.toLowerCase() === req.signer.toLowerCase();
+  // Employer actions are hybrid: the contract also requires msg.sender == employer.
+  // An employee's signed payout change may be relayed by any account.
+  const isHybrid = req.signerRole === "employer";
+  const wrongSender = isHybrid && !!address && address.toLowerCase() !== req.signer.toLowerCase();
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -156,14 +160,19 @@ export function PqSignDialog({ req, payroll, onClose }: { req: PqRequest; payrol
         {err && <p className="status bad">✖ {err}</p>}
 
         <h4>3 · Submit</h4>
-        <p className="tiny muted">Anyone may submit a signed authorisation: the connected wallet only pays the gas.</p>
+        <p className="tiny muted">
+          {isHybrid
+            ? `Employer actions are hybrid: the transaction must come from the employer's account (${short(req.signer)}) and carry this ML-DSA-87 signature.`
+            : "Anyone may submit the employee's signed authorisation: the connected wallet only pays the gas."}
+        </p>
+        {wrongSender && <p className="status bad">✖ Connect QoreX as the employer ({short(req.signer)}) to submit this.</p>}
         <div className="row">
           {done ? (
             <button className="btn btn-primary" onClick={onClose}>
               Done
             </button>
           ) : (
-            <button className="btn btn-primary" disabled={verify.state !== "ok" || !address || !!state.busy} onClick={submit}>
+            <button className="btn btn-primary" disabled={verify.state !== "ok" || !address || wrongSender || !!state.busy} onClick={submit}>
               {address ? "Submit transaction" : "Connect QoreX to submit"}
             </button>
           )}

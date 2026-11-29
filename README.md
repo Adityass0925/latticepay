@@ -38,6 +38,17 @@ fUSD contracts. The same flow first ran on the pre-audit deployment the same mor
 | `attack`: Q-Day simulation with the employer's classical key and a forged PQ key | ghost employee, treasury drain, raising the limit and salary diversion all **BLOCKED** (`BadPqSignature`); 490.000001 fUSD refused with `DailyLimitExceeded` | simulated, nothing spent |
 | Retiring the first deployment: remove employee, then treasury withdrawal, both **employer's ML-DSA-87 signature** | stream stopped, wages paid, 987.86 fUSD moved back | `0xedcea9d2…769b`, `0xc64e02f8…f5f7` |
 
+**From the web app with the QoreX wallet** (Brave, QoreX extension on testnet, employer imported as an Ethereum coin-60 account):
+
+| Step | Result | Tx |
+|---|---|---|
+| Fund the payroll from the dashboard, sent by QoreX | 10 fUSD in | `0x12213746…a586` |
+| Add employee at 1,000 fUSD/month: **QoreX's `signArbitrary` made the ML-DSA-87 signature** over the contract's text, the dashboard checked it against the registered key, then QoreX sent the transaction | `pqcVerify` accepted it on chain; second salary streams | `0x7214e6e3…5cd5` |
+| Classical-key withdrawal of 5 fUSD | allowed, 485 fUSD left today | `0x0525bf7f…03c9` |
+| Lockdown | classical withdrawals frozen | `0xdedba1e1…0823` |
+| Lift lockdown, **ML-DSA-87 signature from QoreX** | unfrozen | `0xf3993278…80e2` |
+| Q-Day drill tab, "Run the attack" | 4 × BLOCKED (`BadPqSignature`); 485.000001 fUSD refused (`DailyLimitExceeded`) | simulated, nothing spent |
+
 Full addresses and the deploy tx are in [`contracts/deployments/testnet.json`](contracts/deployments/testnet.json).
 
 ---

@@ -105,7 +105,10 @@ export function App() {
           a paycheck) needs a post-quantum <b>ML-DSA-87</b> signature, verified on chain by QoreChain.
         </p>
         {isConnected && chainId !== TESTNET_EVM_CHAIN_ID && (
-          <p className="notice">Switch QoreX to the testnet: Settings → Developer mode → Switch to testnet (diana).</p>
+          <p className="notice">
+            Switch QoreX to the testnet: in the extension popup, tap the version number at the bottom seven times to show Developer mode, then
+            tap Switch to testnet (diana).
+          </p>
         )}
       </section>
 
