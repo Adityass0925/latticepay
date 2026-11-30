@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { messagePqSignBytes, pqKeyFromSeed, pqSign, pqVerify } from "@qorechain/qoresign";
 import { network } from "hardhat";
-import { concat, getAddress, keccak256, parseUnits, toBytes, toHex, type Address, type Hex } from "viem";
+import { concat, encodeFunctionData, getAddress, keccak256, parseUnits, toBytes, toHex, type Address, type Hex } from "viem";
 
 /**
  * LatticePayroll tests, on Hardhat's simulated network.
@@ -436,6 +436,87 @@ describe("LatticePayroll", async () => {
     await f.payroll.write.claim([alice]);
     assert.ok((await f.token.read.balanceOf([newPayout])) > usd("99"));
     assert.equal(await f.token.read.balanceOf([ghost]), 0n);
+  });
+
+  // ------------------------------------------------------ audit stage 2 findings
+
+  // Finding 1: "reentrancy via payout address".
+  it("cannot be re-entered by a hostile token or payout address while it pays out", async () => {
+    await loadFixture(deployFixture); // installs the mock precompiles and keys
+    const token = await viem.deployContract("ReentrantToken");
+    const payroll = await viem.deployContract("LatticePayroll", [token.address, employer, CHAIN_ID, usd("500")]);
+    const asEmployer = await viem.getContractAt("LatticePayroll", payroll.address, { client: { wallet: employerW } });
+    const tokenAsEmployer = await viem.getContractAt("ReentrantToken", token.address, { client: { wallet: employerW } });
+    await token.write.mint([employer, usd("10000")]);
+    await tokenAsEmployer.write.approve([payroll.address, usd("10000")]);
+    await asEmployer.write.fund([usd("10000")]);
+    const d = await deadline();
+    const text = await payroll.read.addEmployeeMessage([alice, alicePayout, usd("3000"), d]);
+    await asEmployer.write.addEmployee([alice, alicePayout, usd("3000"), d, mockSign(KEY.employer, text)]);
+    await time.increase(10 * 24 * 3600);
+
+    // When the payout lands, the token calls claim(alice) again from inside the transfer.
+    const reenter = encodeFunctionData({ abi: payroll.abi, functionName: "claim", args: [alice] });
+    await token.write.arm([alicePayout, payroll.address, reenter]);
+    await viem.assertions.revertWithCustomError(payroll.write.claim([alice]), payroll, "ReentrancyGuardReentrantCall");
+    assert.equal(await token.read.balanceOf([alicePayout]), 0n); // nothing paid twice, nothing paid at all
+    assert.equal(await token.read.balanceOf([payroll.address]), usd("10000"));
+  });
+
+  // Finding 2: "integer overflow in the rate calculation".
+  it("refuses absurd salaries with checked arithmetic instead of wrapping", async () => {
+    const f = await loadFixture(deployFixture);
+    const absurd = (2n ** 256n - 1n) / WAD + 1n; // monthlySalary * 1e18 no longer fits in 256 bits
+    await assert.rejects(addEmployee(f, alice, alicePayout, absurd), /overflow/i);
+    assert.equal(await f.payroll.read.totalRateWad(), 0n);
+    assert.equal(await f.payroll.read.pqNonce([employer]), 0n); // the whole call reverted
+  });
+
+  // Finding 3: "dependency on precompile availability".
+  it("fails closed if the PQC precompiles vanish, while funding, claims and the capped key keep working", async () => {
+    const f = await loadFixture(deployFixture);
+    await addEmployee(f, alice, alicePayout, usd("3000"));
+    await testClient.setCode({ address: PQC_VERIFY, bytecode: "0x" });
+    await testClient.setCode({ address: PQC_KEYS, bytecode: "0x" });
+
+    // Sensitive actions are refused: no "graceful" path that skips the post-quantum check.
+    await assert.rejects(addEmployee(f, bob, bob, usd("1000")));
+    const d = await deadline();
+    const t = await f.payroll.read.setDailyLimitMessage([usd("1000000"), d]);
+    await assert.rejects(f.byEmployer.payroll.write.setDailyLimit([usd("1000000"), d, mockSign(KEY.employer, t)]));
+    assert.equal(await f.payroll.read.dailyLimit(), usd("500"));
+
+    // Everything that cannot steal money degrades gracefully and keeps working.
+    await time.increase(24 * 3600);
+    await f.byEmployer.payroll.write.fund([usd("1")]);
+    await f.byMallory.payroll.write.claim([alice]);
+    assert.ok((await f.token.read.balanceOf([alicePayout])) > usd("99"));
+    await f.byEmployer.payroll.write.withdrawWithinLimit([employer, usd("1")]);
+    await f.byEmployer.payroll.write.lockdown();
+    assert.equal(await f.payroll.read.locked(), true);
+  });
+
+  // Finding 5: "no flash-loan protection".
+  it("gives a flash loan or donation nothing to extract: only the employer can move free funds", async () => {
+    const f = await loadFixture(deployFixture);
+    const tokenAsMallory = await viem.getContractAt("DemoUSD", f.token.address, { client: { wallet: malloryW } });
+    const before = await f.payroll.read.freeBalance();
+    await f.token.write.mint([mallory, usd("50000")]); // stands in for borrowed funds
+    await tokenAsMallory.write.transfer([f.payroll.address, usd("50000")]);
+    assert.equal(await f.payroll.read.freeBalance(), before + usd("50000")); // no price, share or vote moves
+
+    await viem.assertions.revertWithCustomError(
+      f.byMallory.payroll.write.withdrawWithinLimit([mallory, usd("1")]),
+      f.payroll,
+      "NotEmployer",
+    );
+    const d = await deadline();
+    const t = await f.payroll.read.treasuryWithdrawMessage([mallory, usd("50000"), d]);
+    await viem.assertions.revertWithCustomError(
+      f.byMallory.payroll.write.treasuryWithdraw([mallory, usd("50000"), d, mockSign(KEY.employer, t)]),
+      f.payroll,
+      "NotEmployer",
+    );
   });
 
   // ------------------------------------------------------------- Q-Day drill
