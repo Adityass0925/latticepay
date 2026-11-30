@@ -10,7 +10,7 @@ Category: **Post-Quantum dApp** (1st $1,500 · 2nd $750 · 3rd $500, teams of 1 
 | Scoped EVM window | `npm run qore -- window scoped` (allowed targets = payroll + token) |
 | `pqcVerify` | every sensitive action in `LatticePayroll.sol` (`_authorize`) |
 | Two-stage QCAI audit | `docs/AUDIT.md` + two PDF reports in `docs/audit/` (you run them, step 6) |
-| Foundry or Hardhat tests | `contracts/test/LatticePayroll.ts`, 22 passing |
+| Foundry or Hardhat tests | `contracts/test/LatticePayroll.ts`, 26 passing |
 
 Also open to every project: **Best AI-Native Build** ($500: tick the AI-native box + `AI_USAGE.md`), **People's Choice**, **Top-Quality**
 (jury score ≥ 70), **Regional** (pick your country on the form), and **Quantum Campus** ($500) if every team member is a verified student.
@@ -168,7 +168,7 @@ Before every push, check that no secret is staged: `git status` must never list 
   human-readable, nonce-bound, expiring message in QoreSign's message domain; the contract reads the signer's registered key from the
   pqcKeyStatus precompile and verifies with pqcVerify. Transactions run through a scoped EVM window (payroll + token only). TypeScript CLI on
   @qorechain/sdk and QoreSign for key registration with proof of possession, hybrid-signed transfers, fUSD conversion and a live Q-Day attack
-  simulation; React + wagmi + RainbowKit dashboard with QoreX. 22 Hardhat tests, two-stage QCAI audit.
+  simulation; React + wagmi + RainbowKit dashboard with QoreX. 26 Hardhat tests, two-stage QCAI audit.
 - **Kits used (only what is in the code):** create-qorechain-dapp, QoreChain SDK (TypeScript), QoreSign, QoreX integrations (RainbowKit).
 - **Network features:** hybrid-signed transactions, ML-DSA-87 account keys, PQC precompiles (pqcVerify, pqcKeyStatus), scoped EVM window,
   QoreX wallet, fUSD.
@@ -200,7 +200,7 @@ Record the screen with your voice (OBS Studio, or Windows Game Bar `Win + G`), 1
 | 1:20–1:35 | On-chain activity feed: "ML-DSA-87 signature … verified on chain" line | "Here's the verification, on chain. Every sensitive action leaves one of these." |
 | 1:35–1:50 | Employee tab | "Only an employee's own post-quantum key can change where they're paid, which stops payroll-diversion fraud. Even the employer can't redirect a salary." |
 | 1:50–2:25 | Q-Day drill tab → **Run the attack** | "Now Q-Day. Say an attacker recovers the employer's classical key. Ghost employee on a million a month: blocked. Drain the treasury: blocked. Raise the limit: blocked. Redirect a salary: blocked. The most they can take is today's capped allowance, from the free balance only, and one click on Lockdown stops even that." |
-| 2:25–2:45 | Terminal: run `npm run payroll -- selftest`; then show `docs/AUDIT.md` scores | "Under the hood: a real ML-DSA-87 signature through the live precompiles returns true, and false when one bit changes. 22 Hardhat tests, and a two-stage QoreChain AI audit with every finding fixed or explained." |
+| 2:25–2:45 | Terminal: run `npm run payroll -- selftest`; then show `docs/AUDIT.md` scores | "Under the hood: a real ML-DSA-87 signature through the live precompiles returns true, and false when one bit changes. 26 Hardhat tests, and a two-stage QoreChain AI audit with every finding fixed or explained." |
 | 2:45–3:00 | README on GitHub (cover banner) | "Scoped EVM windows, pqcVerify, pqcKeyStatus, QoreSign and QoreX. LatticePay: payroll that survives Q-Day." |
 
 If "Sign with QoreX" ever fails while recording, use **Copy command** in the dialog, run it in the `contracts` terminal and paste the

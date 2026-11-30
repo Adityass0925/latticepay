@@ -16,7 +16,7 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 | Employer account | `qor1h25gm3plezr2773qa9mqppd5rs9j2s4w540zxe` / `0xBAa88dC43fC886af7a20e9760085b41c0B2542AE` (ML-DSA-87 key registered with proof of possession) |
 | Demo employee account | `qor189qmxejjgeaypxhmarhck85szehjgskafpa20l` / `0x3941b36652467a409AfBE8Ef8b1E90166f2442dd` |
 | Hybrid-signed tx | [`023781FB…F9D2`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/023781FB4F5B16A1A92C973A8AE3AB999ACDE90B3EA70F552ED89CA28703F9D2): 5 QOR employer → employee, 4627-byte ML-DSA-87 signature, `pqc_hybrid_verify: verified` |
-| Audit reports | [docs/AUDIT.md](docs/AUDIT.md) |
+| Two-stage QCAI audit | [docs/AUDIT.md](docs/AUDIT.md): stage 1 on the draft 85/100 ([PDF](docs/audit/stage1-report.pdf)), stage 2 on the deployed contract 82/100 ([PDF](docs/audit/stage2-report.pdf)); every finding from both stages fixed or answered with a test |
 
 ### The dashboard
 
@@ -158,7 +158,7 @@ contracts/                    Hardhat 3 project (from create-qorechain-dapp -t h
   contracts/interfaces/IQorePqc.sol   QoreChain PQC precompile interface
   contracts/mocks/MockQorePqc.sol     test-only precompile stand-in
   contracts/demo/DemoUSD.sol          test-only stablecoin
-  test/LatticePayroll.ts         22 tests (node:test + viem)
+  test/LatticePayroll.ts         26 tests (node:test + viem)
   scripts/qore.ts                accounts, PQ keys, hybrid txs, EVM windows, fUSD conversion
   scripts/deploy.ts              deploy to testnet
   scripts/payroll.ts             run the payroll, Q-Day attack simulation, live precompile self-test
@@ -177,7 +177,7 @@ Requirements: Node.js 22+, the [QoreX](https://chromewebstore.google.com/detail/
 cd contracts
 npm install
 npm run build
-npm test                         # 22 passing
+npm test                         # 26 passing
 
 # 2. testnet setup (employer)
 npm run qore -- new-account employer     # 24 words saved to .env, prints qor1/0x addresses
@@ -210,9 +210,9 @@ npm run dev                              # http://localhost:5173
 
 ## Tests
 
-`npm test` in `contracts/` runs 22 tests on Hardhat's simulated EVM: streaming maths, the liabilities invariant, salary changes, removal,
+`npm test` in `contracts/` runs 26 tests on Hardhat's simulated EVM: streaming maths, the liabilities invariant, salary changes, removal,
 partial payment when the treasury is short, daily cap, ring-fencing, lockdown, signature binding to key, message, nonce and deadline,
-unregistered / unproven / wrong-algorithm keys, hybrid employer actions (account + ML-DSA-87), relaying an employee's signed payout change, wage rounding, front-running a claim, payroll diversion, a byte-for-byte check against QoreSign's message format with a real
+unregistered / unproven / wrong-algorithm keys, hybrid employer actions (account + ML-DSA-87), relaying an employee's signed payout change, wage rounding, front-running a claim, a hostile re-entering token, overflowing salaries, missing precompiles (fail closed), donated or flash-loaned funds, payroll diversion, a byte-for-byte check against QoreSign's message format with a real
 ML-DSA-87 key, and a full **Q-Day drill**.
 
 The simulated EVM has no QoreChain precompiles, so the tests install a mock at `0x…0a01` / `0x…0a02`. Real ML-DSA-87 verification
