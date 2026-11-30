@@ -18,6 +18,16 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 | Hybrid-signed tx | [`023781FB…F9D2`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/023781FB4F5B16A1A92C973A8AE3AB999ACDE90B3EA70F552ED89CA28703F9D2): 5 QOR employer → employee, 4627-byte ML-DSA-87 signature, `pqc_hybrid_verify: verified` |
 | Audit reports | [docs/AUDIT.md](docs/AUDIT.md) |
 
+### The dashboard
+
+Live salary counters, ring-fenced wages, the classical key's daily allowance, and every ML-DSA-87 verification in the on-chain feed:
+
+![LatticePay dashboard: treasury, earned wages, free balance, runway, the team table and the on-chain activity feed](docs/assets/screenshot-dashboard.png)
+
+The **Q-Day drill** tab (`/#qday`) replays a quantum attacker holding the employer's secp256k1 key against the deployed contract:
+
+![Q-Day drill: ghost employee, treasury drain, raising the limit and salary diversion are BLOCKED; withdrawing 1 unit over the daily allowance is BLOCKED](docs/assets/screenshot-qday-drill.png)
+
 ### Live on testnet (29 Nov 2026)
 
 Everything below ran against the current (audited) contract on `qorechain-diana`, through a scoped EVM window limited to the payroll and

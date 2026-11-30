@@ -179,17 +179,32 @@ Before every push, check that no secret is staged: `git status` must never list 
 
 ## Step 9: the video (≤ 3 minutes)
 
-Record the screen with your voice (OBS Studio, or Windows Game Bar `Win + G`). Upload to YouTube as *Unlisted* and paste the link.
+Record the screen with your voice (OBS Studio, or Windows Game Bar `Win + G`), 1080p. Upload to YouTube as *Unlisted* and paste the link.
+
+**Before you press record**
+
+- Close Notepad, `contracts\.env` and anything else that could show the 24 words. Never open QoreX's "Reveal recovery phrase".
+- QoreX: TESTNET banner visible, the employer's Ethereum (coin 60) account `0xBAa8…42AE` selected, site already connected.
+- `npm run dev` in `web`, browser at <http://localhost:5173/#employer>, zoom 110%, other tabs closed, notifications off.
+- A second terminal open in `contracts` with `npm run payroll -- selftest` typed but not run.
+- Copy the address you will add: `0x26077d02805955215F56Cc05660Aca1D1413AE71` (a third address from the demo employee's own phrase).
+- Do one silent practice run of the "Add employee" signing so QoreX's popups are familiar.
+
+**Shot list and words** (about 360 words, an easy pace for 3 minutes)
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00–0:20 | Dashboard | "Payroll is a honeypot, and Q-Day breaks the ECDSA keys that guard it. LatticePay is quantum-safe stablecoin payroll on QoreChain." |
-| 0:20–0:45 | Stats + Team table, numbers ticking | "Salaries stream every second. Earned wages are ring-fenced: even the employer can't withdraw them." |
-| 0:45–1:25 | Add employee → signing dialog → QoreX approve → submit | "Adding an employee needs the employer's ML-DSA-87 signature over this exact text, nonce and deadline included. The contract checks it on chain with pqcVerify against the key from pqcKeyStatus." |
-| 1:25–1:45 | Employee tab: claim; change payout | "Only the employee's own post-quantum key can change where they're paid. That stops payroll-diversion fraud." |
-| 1:45–2:25 | Q-Day drill tab → Run the attack | "Say a quantum computer recovers the employer's secp256k1 key. Ghost employee: blocked. Drain treasury: blocked. Raise limit: blocked. Redirect salary: blocked. The most they get is today's capped allowance, and Lockdown stops even that." |
-| 2:25–2:50 | Terminal: `npm run payroll -- selftest`, `npm test` | "Real ML-DSA-87 through the live precompiles: true, and false when one bit changes. 22 tests pass. Every transaction goes through a scoped EVM window." |
-| 2:50–3:00 | README | "LatticePay: payroll that survives Q-Day." |
+| 0:00–0:15 | Dashboard top: headline and the five stat cards | "This is LatticePay, quantum-safe stablecoin payroll on QoreChain. Payroll is a honeypot, and on Q-Day a quantum computer can recover the ECDSA keys that guard it." |
+| 0:15–0:35 | Point at Earned wages ticking, the Team table, Free balance | "Salaries stream every second, so people can claim what they've earned at any time. Earned wages are ring-fenced: even the employer can only withdraw the free balance." |
+| 0:35–1:20 | Employer tab: paste the address, salary 500, **Add with ML-DSA-87** → dialog → **Sign with QoreX** → QoreX popup → approve → ✔ → **Submit transaction** → approve → new row appears | "Adding someone to payroll is exactly what fraudsters abuse, so it needs a post-quantum signature. The contract writes this text itself: the action, the salary, a nonce and a fifteen-minute deadline. QoreX signs it with my ML-DSA-87 key… the page checks it against the key registered on chain… and the contract verifies it again with QoreChain's pqcVerify precompile. Employer actions are hybrid: they need my account AND my post-quantum signature." |
+| 1:20–1:35 | On-chain activity feed: "ML-DSA-87 signature … verified on chain" line | "Here's the verification, on chain. Every sensitive action leaves one of these." |
+| 1:35–1:50 | Employee tab | "Only an employee's own post-quantum key can change where they're paid, which stops payroll-diversion fraud. Even the employer can't redirect a salary." |
+| 1:50–2:25 | Q-Day drill tab → **Run the attack** | "Now Q-Day. Say an attacker recovers the employer's classical key. Ghost employee on a million a month: blocked. Drain the treasury: blocked. Raise the limit: blocked. Redirect a salary: blocked. The most they can take is today's capped allowance, from the free balance only, and one click on Lockdown stops even that." |
+| 2:25–2:45 | Terminal: run `npm run payroll -- selftest`; then show `docs/AUDIT.md` scores | "Under the hood: a real ML-DSA-87 signature through the live precompiles returns true, and false when one bit changes. 22 Hardhat tests, and a two-stage QoreChain AI audit with every finding fixed or explained." |
+| 2:45–3:00 | README on GitHub (cover banner) | "Scoped EVM windows, pqcVerify, pqcKeyStatus, QoreSign and QoreX. LatticePay: payroll that survives Q-Day." |
+
+If "Sign with QoreX" ever fails while recording, use **Copy command** in the dialog, run it in the `contracts` terminal and paste the
+signature; the ✔ check and the rest are the same.
 
 ## Step 10: build in public
 
