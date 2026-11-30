@@ -39,13 +39,29 @@ with a PQ-signed `removeEmployee` and `treasuryWithdraw`.
 
 ## Stage 2: final
 
-_Date: TODO · Score: TODO / 100 · Risk: TODO · Findings: TODO_
+_Date: 30 Nov 2026 · Score: **82 / 100** · Risk: MEDIUM · Quantum readiness: not scored for this setting · Findings: 5 (1 high, 2 medium,
+1 low, 1 info) · Report: [`audit/stage2-report.pdf`](audit/stage2-report.pdf)_
 
-Every Stage 1 finding is either fixed with a test, or explained below.
+Input: `IQorePqc.sol` followed by the final [`LatticePayroll.sol`](../contracts/contracts/LatticePayroll.sol), the exact source deployed at
+`0x7f00df7369bec40d26a0f930e0a27a916e8a8cc8`. The run used the auditor's *Avalanche* EVM/Solidity setting (Stage 1 used *Ethereum*);
+both review Solidity for the EVM. The executive summary credits "strong security measures including reentrancy guards, proper access
+controls, and hybrid authentication".
 
-| # | Finding | Status / explanation |
-|---|---|---|
-| | | |
+**Stage 1 re-check.** None of the Stage 1 high, medium or low findings came back: access control on `setDailyLimit` / `unlock` (now hybrid),
+`_ceilDiv` (now OpenZeppelin `Math.ceilDiv`) and front-running `claim` are gone. The unbounded employee list came back as low and is
+answered again below. The auditor is a language model and each run reports a different set of concerns, so the two scores are not a
+like-for-like trend; what matters is that every finding from either stage is fixed or answered with a test.
+
+**Stage 2 findings.** None needed a change to the contract, so the deployed contract stays as it is; each one now has a test that shows the
+behaviour the finding worried about (26 tests in total).
+
+| # | Severity | Finding | Assessment | Test |
+|---|---|---|---|---|
+| 1 | High | Potential reentrancy via payout address manipulation | Not exploitable. Every function that moves tokens (`fund`, `claim`, `withdrawWithinLimit`, `treasuryWithdraw`) is `nonReentrant`, updates state and emits before the transfer (checks-effects-interactions) and uses SafeERC20. The payout address can only be set by the employee's own ML-DSA-87 signature, and a payout that cannot receive tokens only blocks that employee's own claim. | `cannot be re-entered by a hostile token or payout address while it pays out`: a test-only token ([`mocks/ReentrantToken.sol`](../contracts/contracts/mocks/ReentrantToken.sol)) calls `claim` again from inside the payout; the call reverts with `ReentrancyGuardReentrantCall` and nothing is paid twice. |
+| 2 | Medium | Potential integer overflow in the rate calculation | Not exploitable. Solidity 0.8 arithmetic is checked: `monthlySalary * 1e18` reverts if it does not fit in 256 bits (salaries above ~1.16e59 token units), it never wraps. Such a salary can only be proposed by the employer's ML-DSA-87 signature, and the whole call, nonce included, reverts. | `refuses absurd salaries with checked arithmetic instead of wrapping` |
+| 3 | Medium | Dependency on precompile availability | By design, fail-closed. A "fallback" that skips the ML-DSA-87 check when the precompiles are missing would be exactly the hole the contract exists to close. If `0x…0a01` / `0x…0a02` were unavailable, a call to an address without code returns no data and decoding reverts, so sensitive actions fail; funding, claims, the capped classical allowance and lockdown never touch the precompiles and keep working. On the testnet both precompiles are active (`npm run payroll -- selftest`). | `fails closed if the PQC precompiles vanish, while funding, claims and the capped key keep working` |
+| 4 | Low | Potential DoS via a large employee list | Same as Stage 1 #4: nothing loops over the list on chain. `employeeCount` / `employeeAt(i)` already let the dashboard page through it, and it only grows through an employer-signed `addEmployee`. | Covered by every multi-employee test; no loop to test. |
+| 5 | Info | No flash-loan protection | Nothing to protect: the contract has no prices, oracles, shares or balance-weighted votes. Borrowed or donated tokens sent to it only raise the employer's free balance, and only the employer (hybrid, or capped classical) can move free funds. | `gives a flash loan or donation nothing to extract: only the employer can move free funds` |
 
 ## Post-quantum design (why "quantum readiness" shows "Not scored")
 
