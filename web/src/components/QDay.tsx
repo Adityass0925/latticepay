@@ -1,6 +1,6 @@
 import { messagePqSignBytes, pqKeyFromSeed, pqSign } from "@qorechain/qoresign";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { parseUnits, toHex, type Address } from "viem";
 
 import { latticePayrollAbi as abi } from "../abi";
@@ -127,24 +127,60 @@ const EVENT_TEXT: Record<string, (a: Record<string, unknown>, fmt: (v: bigint) =
   PqAuthorized: (a) => `ML-DSA-87 signature of ${short(a.signer as string)} verified on chain (nonce ${String(a.nonce)})`,
 };
 
+type Client = NonNullable<ReturnType<typeof usePublic>>;
+const events = (client: Client, address: Address, fromBlock: bigint, toBlock: bigint) =>
+  client.getContractEvents({ address, abi, fromBlock, toBlock });
+type PayrollEvent = Awaited<ReturnType<typeof events>>[number];
+
+/** The testnet RPC refuses eth_getLogs over more than 10,000 blocks (about 4 hours of blocks). */
+const LOG_WINDOW = 9_999n;
+const PARALLEL_WINDOWS = 8;
+const FEED_SIZE = 30;
+
 export function Activity({ p }: { p: PayrollState }) {
   const client = usePublic();
-  const { data, error } = useQuery({
+  // Newest-first events and the last block already scanned, so refreshes only read new blocks.
+  const seen = useRef<{ upTo: bigint; logs: PayrollEvent[] } | null>(null);
+  const { data, error, isLoading } = useQuery({
     queryKey: ["activity", PAYROLL],
     enabled: !!client,
     refetchInterval: 15_000,
     queryFn: async () => {
       const latest = await client!.getBlockNumber();
-      const from = latest > 9_000n && latest - 9_000n > DEPLOY_BLOCK ? latest - 9_000n : DEPLOY_BLOCK;
-      const logs = await client!.getContractEvents({ address: p.address, abi, fromBlock: from, toBlock: latest });
-      return logs.reverse().slice(0, 30);
+      const prev = seen.current;
+      if (prev) {
+        const fresh: PayrollEvent[] = [];
+        for (let from = prev.upTo + 1n; from <= latest; from += LOG_WINDOW + 1n) {
+          const to = from + LOG_WINDOW < latest ? from + LOG_WINDOW : latest;
+          fresh.push(...(await events(client!, p.address, from, to)));
+        }
+        seen.current = { upTo: latest, logs: [...fresh.reverse(), ...prev.logs].slice(0, FEED_SIZE) };
+        return seen.current.logs;
+      }
+      // First load: walk back from the latest block, several 10k-block windows at a time,
+      // until the feed is full or the deployment block is reached.
+      const found: PayrollEvent[] = [];
+      let hi = latest;
+      while (hi >= DEPLOY_BLOCK && found.length < FEED_SIZE) {
+        const windows: [bigint, bigint][] = [];
+        for (let k = 0; k < PARALLEL_WINDOWS && hi >= DEPLOY_BLOCK; k++) {
+          const lo = hi - LOG_WINDOW > DEPLOY_BLOCK ? hi - LOG_WINDOW : DEPLOY_BLOCK;
+          windows.push([lo, hi]);
+          hi = lo - 1n;
+        }
+        const batches = await Promise.all(windows.map(([lo, h]) => events(client!, p.address, lo, h)));
+        for (const b of batches) found.push(...b.reverse()); // windows are newest-first
+      }
+      seen.current = { upTo: latest, logs: found.slice(0, FEED_SIZE) };
+      return seen.current.logs;
     },
   });
   const fmt = (v: bigint) => money(v, p.decimals, p.symbol);
   return (
     <Card title="On-chain activity">
       {error && <p className="muted tiny">Activity unavailable: {explain(error)}</p>}
-      {!data?.length && !error && <p className="muted tiny">No events in recent blocks yet.</p>}
+      {isLoading && <p className="muted tiny">Reading the contract&apos;s history on chain…</p>}
+      {!isLoading && !data?.length && !error && <p className="muted tiny">No events yet.</p>}
       <ul className="feed">
         {data?.map((l) => (
           <li key={`${l.transactionHash}-${l.logIndex}`} className={l.eventName === "PqAuthorized" ? "pq" : ""}>

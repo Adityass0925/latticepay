@@ -1,5 +1,5 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 
 import { FAUCET, PAYROLL, TESTNET_EVM_CHAIN_ID } from "./config";
@@ -11,6 +11,13 @@ import { PqSignDialog, type PqRequest } from "./components/PqSignDialog";
 import { Activity, HowItWorks, QDaySimulator } from "./components/QDay";
 
 type Tab = "employer" | "employee" | "qday" | "how";
+const TABS: Tab[] = ["employer", "employee", "qday", "how"];
+
+/** The tab named in the URL hash (e.g. /#qday), so any tab can be linked to directly. */
+function tabFromHash(): Tab {
+  const h = window.location.hash.slice(1) as Tab;
+  return TABS.includes(h) ? h : "employer";
+}
 
 function Stats({ p }: { p: PayrollState }) {
   const now = useNow(250);
@@ -75,8 +82,17 @@ function Setup() {
 export function App() {
   const { chainId, isConnected } = useAccount();
   const { data: p, error, isLoading } = usePayroll();
-  const [tab, setTab] = useState<Tab>("employer");
+  const [tab, setTabState] = useState<Tab>(tabFromHash);
   const [pq, setPq] = useState<PqRequest | null>(null);
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    window.history.replaceState(null, "", `#${t}`);
+  };
+  useEffect(() => {
+    const onHash = () => setTabState(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   return (
     <div className="app">
