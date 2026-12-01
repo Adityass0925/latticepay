@@ -180,6 +180,7 @@ Before every push, check that no secret is staged: `git status` must never list 
   - demo employee `qor189qmxejjgeaypxhmarhck85szehjgskafpa20l`
   - first contract, retired after audit stage 1 `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l`
 - **Repository:** <https://github.com/Adityass0925/latticepay>
+- **Live demo:** <https://adityass0925.github.io/latticepay/> (GitHub Pages; the Q-Day drill works without a wallet)
 - **AI-native:** tick it; `AI_USAGE.md` is in the repo.
 - **Cover image:** `docs/assets/cover.png` (1920×1080; its content sits in the middle band the page keeps). Upload it again if the one on the
   page still says "22 tests".
@@ -218,7 +219,7 @@ project page and in the README.
 | 1:35–1:50 | Employee tab | "Only an employee's own post-quantum key can change where they're paid, which stops payroll-diversion fraud. Even the employer can't redirect a salary." |
 | 1:50–2:25 | Q-Day drill tab → **Run the attack** | "Now Q-Day. Say an attacker recovers the employer's classical key. Ghost employee on a million a month: blocked. Drain the treasury: blocked. Raise the limit: blocked. Redirect a salary: blocked. The most they can take is today's capped allowance, from the free balance only, and one click on Lockdown stops even that." |
 | 2:25–2:45 | Terminal: run `npm run payroll -- selftest`; then show `docs/AUDIT.md` scores | "Under the hood: a real ML-DSA-87 signature through the live precompiles returns true, and false when one bit changes. 26 Hardhat tests, and a two-stage QoreChain AI audit with every finding fixed or explained." |
-| 2:45–3:00 | README on GitHub (cover banner) | "Scoped EVM windows, pqcVerify, pqcKeyStatus, QoreSign and QoreX. LatticePay: payroll that survives Q-Day." |
+| 2:45–3:00 | README on GitHub (cover banner, then the Live dashboard link) | "Scoped EVM windows, pqcVerify, pqcKeyStatus, QoreSign and QoreX. Try the drill yourself at the live link. LatticePay: payroll that survives Q-Day." |
 
 If "Sign with QoreX" ever fails while recording, use **Copy command** in the dialog, run it in the `contracts` terminal and paste the
 signature; the ✔ check and the rest are the same.

@@ -10,6 +10,7 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 
 | | |
 |---|---|
+| Live dashboard | **<https://adityass0925.github.io/latticepay/>**: reads the deployed contract straight from the testnet, no wallet needed to look around. Try the [Q-Day drill](https://adityass0925.github.io/latticepay/#qday). Connect QoreX on testnet to act. |
 | Demo video | _TODO: link (≤ 3 min)_ |
 | Payroll contract (testnet) | `qor10uqd7umfhmzq6f4qlycwpgn6j9hg4rxgdsvv7s` / `0x7f00df7369bec40d26a0f930e0a27a916e8a8cc8` (audit stage 1 fixes; salaries in fUSD, daily limit 500 fUSD; deployed 29 Nov 2026 at block 10,954,380) |
 | First deployment (pre-audit draft, retired) | `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l` / `0x2a20df3072d9fae2d2e6ffd8e7d5fa1d53fd2247`: employee removed and paid out, free balance moved back with a PQ-signed treasury withdrawal |
@@ -163,6 +164,7 @@ contracts/                    Hardhat 3 project (from create-qorechain-dapp -t h
   scripts/deploy.ts              deploy to testnet
   scripts/payroll.ts             run the payroll, Q-Day attack simulation, live precompile self-test
 web/                          Vite + React + wagmi + RainbowKit + QoreX (from create-qorechain-dapp -t viem-wagmi)
+.github/workflows/pages.yml   builds web/ and publishes it to GitHub Pages (the live dashboard)
 docs/AUDIT.md                 two-stage QCAI audit
 docs/HACKATHON_GUIDE.md       step-by-step build, deploy, demo and submission guide
 AI_USAGE.md                   how AI was used to build this
@@ -206,7 +208,12 @@ npm run payroll -- attack                # Q-Day simulation: everything sensitiv
 cd ../web
 npm install
 npm run dev                              # http://localhost:5173
+npm run build                            # static site in web/dist (any static host)
 ```
+
+The [live dashboard](https://adityass0925.github.io/latticepay/) is this same `web/` build, published to GitHub Pages by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main` that changes `web/`. It talks to the public EVM RPC
+directly from the browser, so it needs no server of its own.
 
 ## Tests
 
