@@ -166,20 +166,37 @@ Before every push, check that no secret is staged: `git status` must never list 
 - **How it's made:**
   Solidity 0.8 contract (Hardhat 3, OpenZeppelin) scaffolded with create-qorechain-dapp. Sensitive actions carry an ML-DSA-87 signature over a
   human-readable, nonce-bound, expiring message in QoreSign's message domain; the contract reads the signer's registered key from the
-  pqcKeyStatus precompile and verifies with pqcVerify. Transactions run through a scoped EVM window (payroll + token only). TypeScript CLI on
-  @qorechain/sdk and QoreSign for key registration with proof of possession, hybrid-signed transfers, fUSD conversion and a live Q-Day attack
-  simulation; React + wagmi + RainbowKit dashboard with QoreX. 26 Hardhat tests, two-stage QCAI audit.
+  pqcKeyStatus precompile and verifies with pqcVerify. Employer actions are hybrid, like QoreChain's own transactions: they need the
+  employer's account AND its ML-DSA-87 signature. In the browser, QoreX signs those messages with the employer's post-quantum key.
+  Transactions run through a scoped EVM window (payroll + token only). TypeScript CLI on @qorechain/sdk and QoreSign for key registration
+  with proof of possession, hybrid-signed transfers, fUSD conversion and a live Q-Day attack simulation; React + wagmi + RainbowKit dashboard
+  with QoreX. 26 Hardhat tests; two-stage QCAI audit (85/100, then 82/100), every finding fixed or answered with a test.
 - **Kits used (only what is in the code):** create-qorechain-dapp, QoreChain SDK (TypeScript), QoreSign, QoreX integrations (RainbowKit).
 - **Network features:** hybrid-signed transactions, ML-DSA-87 account keys, PQC precompiles (pqcVerify, pqcKeyStatus), scoped EVM window,
   QoreX wallet, fUSD.
-- **Testnet addresses (qor1…):** the employer account and the payroll contract (`qor1…` form printed by `npm run deploy`).
+- **Testnet addresses (qor1…):**
+  - payroll contract `qor10uqd7umfhmzq6f4qlycwpgn6j9hg4rxgdsvv7s`
+  - employer `qor1h25gm3plezr2773qa9mqppd5rs9j2s4w540zxe`
+  - demo employee `qor189qmxejjgeaypxhmarhck85szehjgskafpa20l`
+  - first contract, retired after audit stage 1 `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l`
+- **Repository:** <https://github.com/Adityass0925/latticepay>
 - **AI-native:** tick it; `AI_USAGE.md` is in the repo.
-- **Cover image:** optional (16:9, ≥ 1200×675). A clean screenshot of the dashboard works; without one, a cover is generated.
+- **Cover image:** `docs/assets/cover.png` (1920×1080; its content sits in the middle band the page keeps). Upload it again if the one on the
+  page still says "22 tests".
 - **Video:** step 9.
 
 ## Step 9: the video (≤ 3 minutes)
 
-Record the screen with your voice (OBS Studio, or Windows Game Bar `Win + G`), 1080p. Upload to YouTube as *Unlisted* and paste the link.
+Record the **whole screen** with your voice, 1080p, so QoreX's pop-up windows and the terminal are in the video:
+
+- **Snipping Tool** (built into Windows 11): `Win + Shift + R` → drag over the whole screen → turn the **microphone** on in its toolbar →
+  **Start**. Stop with the red button in the toolbar; it saves an MP4.
+- or **OBS Studio** with a *Display Capture* source.
+
+Not Game Bar (`Win + G`): it records one app window only, so the QoreX pop-ups and the terminal would be missing.
+
+Upload to YouTube as *Unlisted*, title "LatticePay: payroll that survives Q-Day (QoreChain Build Before Q-Day)", and paste the link on the
+project page and in the README.
 
 **Before you press record**
 
