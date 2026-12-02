@@ -43,6 +43,8 @@ the AI generated, and what the human did, as the Best AI-Native Build award asks
   classical-key withdrawal, lockdown, the post-quantum unlock and the Q-Day drill. Reported that QoreX showed no testnet setting, which led
   to correcting the instructions (the switch is hidden behind the version number).
 - Spotted that the cover banner was cropped on the project page and chose the final design.
+- Recorded and narrated the [demo video](https://youtu.be/VyJs5n6WqrY), reshaping the agent's draft script to open with what LatticePay is
+  and how it works, and added the new employee shown in it live on the testnet.
 
 ## Prompts (summary)
 

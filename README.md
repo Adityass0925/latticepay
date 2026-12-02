@@ -11,7 +11,7 @@ changing pay, moving the treasury, redirecting a paycheck) needs a post-quantum 
 | | |
 |---|---|
 | Live dashboard | **<https://adityass0925.github.io/latticepay/>**: reads the deployed contract straight from the testnet, no wallet needed to look around. Try the [Q-Day drill](https://adityass0925.github.io/latticepay/#qday). Connect QoreX on testnet to act. |
-| Demo video | _TODO: link (≤ 3 min)_ |
+| Demo video | **<https://youtu.be/VyJs5n6WqrY>**: what LatticePay is, how it works, adding an employee with a QoreX ML-DSA-87 signature verified on chain, and the Q-Day attack drill |
 | Payroll contract (testnet) | `qor10uqd7umfhmzq6f4qlycwpgn6j9hg4rxgdsvv7s` / `0x7f00df7369bec40d26a0f930e0a27a916e8a8cc8` (audit stage 1 fixes; salaries in fUSD, daily limit 500 fUSD; deployed 29 Nov 2026 at block 10,954,380) |
 | First deployment (pre-audit draft, retired) | `qor19gsd7vrjm8aw95hxllvw0406r4fl6gj8qp2f0l` / `0x2a20df3072d9fae2d2e6ffd8e7d5fa1d53fd2247`: employee removed and paid out, free balance moved back with a PQ-signed treasury withdrawal |
 | Employer account | `qor1h25gm3plezr2773qa9mqppd5rs9j2s4w540zxe` / `0xBAa88dC43fC886af7a20e9760085b41c0B2542AE` (ML-DSA-87 key registered with proof of possession) |
